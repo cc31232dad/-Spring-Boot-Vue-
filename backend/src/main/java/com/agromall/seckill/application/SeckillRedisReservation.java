@@ -14,6 +14,7 @@ import java.util.List;
 public class SeckillRedisReservation {
 
     private static final DefaultRedisScript<Long> RESERVE_SCRIPT = reserveScript();
+    private static final DefaultRedisScript<Long> COMPENSATE_SCRIPT = compensateScript();
     private final StringRedisTemplate redis;
     private final String keyPrefix;
 
@@ -31,6 +32,13 @@ public class SeckillRedisReservation {
     private static DefaultRedisScript<Long> reserveScript() {
         DefaultRedisScript<Long> script = new DefaultRedisScript<>();
         script.setLocation(new ClassPathResource("scripts/seckill_reserve.lua"));
+        script.setResultType(Long.class);
+        return script;
+    }
+
+    private static DefaultRedisScript<Long> compensateScript() {
+        DefaultRedisScript<Long> script = new DefaultRedisScript<>();
+        script.setLocation(new ClassPathResource("scripts/seckill_compensate.lua"));
         script.setResultType(Long.class);
         return script;
     }
@@ -55,8 +63,7 @@ public class SeckillRedisReservation {
     }
 
     public void compensate(Long activityId, Long userId) {
-        redis.opsForValue().increment(stockKey(activityId));
-        redis.opsForSet().remove(buyersKey(activityId), userId.toString());
+        redis.execute(COMPENSATE_SCRIPT, List.of(stockKey(activityId), buyersKey(activityId)), userId.toString());
     }
 
     public void release(Long activityId, Long userId) {

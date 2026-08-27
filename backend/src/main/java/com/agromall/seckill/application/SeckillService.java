@@ -110,8 +110,13 @@ public class SeckillService {
     public OrderView rush(Long activityId, Long userId, SeckillRequest request) {
         SeckillActivity activity = get(activityId);
         reserve(activityId, userId);
-        Product product = productMapper.selectById(activity.getProductId());
+        boolean stockDeducted = false;
         try {
+            Product product = productMapper.selectById(activity.getProductId());
+            if (product == null || productMapper.deductStock(product.getId(), 1) != 1) {
+                throw new BusinessException(ErrorCode.INSUFFICIENT_STOCK);
+            }
+            stockDeducted = true;
             Order order = Order.createSeckill(nextOrderNo(), userId, activity.getFarmerId(), activity.getSeckillPrice(),
                     request.receiverName(), request.receiverPhone(), request.receiverAddress());
             orderMapper.insert(order);
@@ -125,6 +130,9 @@ public class SeckillService {
                     order.getStatus(), order.getOrderType(), order.getTotalAmount(), order.getReceiverName(),
                     order.getReceiverPhone(), order.getReceiverAddress(), List.of(itemView));
         } catch (RuntimeException exception) {
+            if (stockDeducted) {
+                productMapper.restoreStock(activity.getProductId(), 1);
+            }
             reservation.compensate(activityId, userId);
             throw new BusinessException(ErrorCode.SECKILL_ORDER_FAILED);
         }
@@ -149,6 +157,8 @@ public class SeckillService {
         if (seckillOrder == null || orderMapper.markCancelledIfAwaitingPayment(seckillOrder.getOrderId()) != 1) {
             throw new BusinessException(ErrorCode.INVALID_ORDER_STATUS);
         }
+        SeckillActivity activity = get(activityId);
+        productMapper.restoreStock(activity.getProductId(), 1);
         reservation.release(activityId, userId);
     }
 
@@ -156,6 +166,8 @@ public class SeckillService {
     public void cancelExpired() {
         for (SeckillOrder seckillOrder : seckillOrderMapper.selectExpired(LocalDateTime.now().minusMinutes(15))) {
             if (orderMapper.markCancelledIfAwaitingPayment(seckillOrder.getOrderId()) == 1) {
+                SeckillActivity activity = get(seckillOrder.getActivityId());
+                productMapper.restoreStock(activity.getProductId(), seckillOrder.getQuantity());
                 reservation.release(seckillOrder.getActivityId(), seckillOrder.getBuyerId());
             }
         }

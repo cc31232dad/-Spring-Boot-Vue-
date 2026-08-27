@@ -3,9 +3,7 @@ package com.agromall.seckill;
 import com.agromall.common.exception.BusinessException;
 import com.agromall.seckill.application.SeckillRedisReservation;
 import org.junit.jupiter.api.Test;
-import org.springframework.data.redis.core.SetOperations;
 import org.springframework.data.redis.core.StringRedisTemplate;
-import org.springframework.data.redis.core.ValueOperations;
 import org.springframework.data.redis.core.script.DefaultRedisScript;
 
 import java.util.List;
@@ -44,16 +42,12 @@ class SeckillRedisReservationTest {
     @Test
     void compensationRestoresStockAndRemovesBuyer() {
         StringRedisTemplate redis = mock(StringRedisTemplate.class);
-        ValueOperations<String, String> values = mock(ValueOperations.class);
-        SetOperations<String, String> sets = mock(SetOperations.class);
-        when(redis.opsForValue()).thenReturn(values);
-        when(redis.opsForSet()).thenReturn(sets);
+        when(redis.execute(any(DefaultRedisScript.class), anyList(), eq("42"))).thenReturn(1L);
         SeckillRedisReservation reservation = new SeckillRedisReservation(redis);
 
         reservation.compensate(7L, 42L);
 
-        verify(values).increment("seckill:stock:7");
-        verify(sets).remove("seckill:buyers:7", "42");
+        verify(redis).execute(any(DefaultRedisScript.class), eq(List.of("seckill:stock:7", "seckill:buyers:7")), eq("42"));
     }
 
     @Test

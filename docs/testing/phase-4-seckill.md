@@ -7,6 +7,19 @@
 - `frontend`: `npm run build` passed.
 - Full backend verification should be run with Docker Redis available: `mvn clean verify`.
 
+## 1000-concurrency verification
+
+The repeatable k6 scenario is `tests/load/seckill-1000.js`. Run it only against the isolated `test` profile:
+
+```powershell
+$env:BASE_URL = "http://localhost:8080"
+$env:ACTIVITY_ID = "<published-activity-id>"
+$env:JWT_TOKENS = "<token-1>,<token-2>,..."
+k6 run tests/load/seckill-1000.js
+```
+
+Set `VUS` and `DURATION` to change the load. The default is 1000 virtual users for 30 seconds, with P95 below 500 ms, P99 below 1000 ms and an error rate below 1% as the acceptance thresholds. After the run, compare successful orders, Redis buyer members, remaining Redis stock and product stock; successful reservations must not exceed activity stock.
+
 ## API acceptance
 
 1. Create a product with stock, then create a future seckill activity as an admin.
