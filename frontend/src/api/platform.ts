@@ -1,0 +1,22 @@
+import http from './http'
+
+export type ProcurementStatus = 'PENDING_FARMER' | 'ACCEPTED' | 'IN_TRANSIT' | 'RECEIVED' | 'REJECTED' | 'RETURNING' | 'CANCELLED'
+export interface FundAccount { balance: number; frozenAmount: number }
+export interface FundLedger { id: number; type: string; amount: number; balanceAfter: number; frozenAfter: number; source?: string; reason?: string; createdAt?: string }
+export interface Procurement { id: number; status: ProcurementStatus; quantity: number; unitPrice: number; totalAmount: number; platformProductId?: number | null }
+export interface PlatformInventory { platformProductId: number; availableStock: number; activityReservedStock: number; orderLockedStock: number }
+export interface PlatformOrder { id: number; status: string; totalAmount: number; sellerType: 'PLATFORM'; platformBusinessId?: number | null }
+
+export async function getPlatformFunds(): Promise<FundAccount> { const { data } = await http.get('/admin/platform/funds'); return data.data as FundAccount }
+export async function listFundLedger(): Promise<FundLedger[]> { const { data } = await http.get('/admin/platform/funds/ledger'); return data.data as FundLedger[] }
+export async function topUpPlatformFunds(payload: { amount: number; source: string; reason: string }): Promise<FundAccount> { const { data } = await http.post('/admin/platform/funds/top-ups', payload); return data.data as FundAccount }
+export async function listProcurements(): Promise<Procurement[]> { const { data } = await http.get('/admin/procurements'); return data.data as Procurement[] }
+export async function createProcurement(payload: Record<string, unknown>): Promise<Procurement> { const { data } = await http.post('/admin/procurements', payload); return data.data as Procurement }
+export async function cancelProcurement(id: number): Promise<Procurement> { const { data } = await http.patch(`/admin/procurements/${id}/cancel`); return data.data as Procurement }
+export async function acceptProcurement(id: number): Promise<Procurement> { const { data } = await http.patch(`/farmer/procurements/${id}/accept`); return data.data as Procurement }
+export async function rejectProcurement(id: number): Promise<Procurement> { const { data } = await http.patch(`/farmer/procurements/${id}/reject`); return data.data as Procurement }
+export async function shipProcurement(id: number): Promise<Procurement> { const { data } = await http.patch(`/farmer/procurements/${id}/ship`); return data.data as Procurement }
+export async function receiveProcurement(id: number): Promise<Procurement> { const { data } = await http.patch(`/admin/procurements/${id}/receive`); return data.data as Procurement }
+export async function listPlatformInventory(): Promise<PlatformInventory[]> { const { data } = await http.get('/admin/platform/inventory'); return data.data as PlatformInventory[] }
+export async function listPlatformOrders(): Promise<PlatformOrder[]> { const { data } = await http.get('/admin/platform/orders'); return data.data as PlatformOrder[] }
+export async function shipPlatformOrder(id: number): Promise<PlatformOrder> { const { data } = await http.patch(`/admin/platform/orders/${id}/ship`); return data.data as PlatformOrder }

@@ -18,6 +18,12 @@ import FarmerProductsView from '../views/farmer/FarmerProductsView.vue'
 import FarmerLayout from '../views/farmer/FarmerLayout.vue'
 import FarmerDashboardView from '../views/farmer/FarmerDashboardView.vue'
 import SeckillView from '../views/SeckillView.vue'
+import AdminPlatformFundsView from '../views/admin/AdminPlatformFundsView.vue'
+import AdminProcurementsView from '../views/admin/AdminProcurementsView.vue'
+import AdminPlatformInventoryView from '../views/admin/AdminPlatformInventoryView.vue'
+import AdminSeckillView from '../views/admin/AdminSeckillView.vue'
+import AdminPlatformOrdersView from '../views/admin/AdminPlatformOrdersView.vue'
+import FarmerProcurementsView from '../views/farmer/FarmerProcurementsView.vue'
 import UserLayout from '../views/user/UserLayout.vue'
 import UserOverviewView from '../views/user/UserOverviewView.vue'
 import UserOrdersView from '../views/user/UserOrdersView.vue'
@@ -48,6 +54,7 @@ const router = createRouter({
         { path: 'products/new', name: 'farmer-product-new', component: ProductFormView },
         { path: 'products/:id/edit', name: 'farmer-product-edit', component: ProductFormView },
         { path: 'orders', name: 'farmer-orders', component: FarmerOrdersView }
+        ,{ path: 'procurements', name: 'farmer-procurements', component: FarmerProcurementsView }
       ]
     },
     {
@@ -56,6 +63,11 @@ const router = createRouter({
         { path: 'products', name: 'admin-products', component: AdminProductsView },
         { path: 'farmers', name: 'admin-farmers', component: AdminFarmersView },
         { path: 'orders', name: 'admin-orders', component: AdminOrdersView }
+        ,{ path: 'funds', name: 'admin-funds', component: AdminPlatformFundsView }
+        ,{ path: 'procurements', name: 'admin-procurements', component: AdminProcurementsView }
+        ,{ path: 'inventory', name: 'admin-platform-inventory', component: AdminPlatformInventoryView }
+        ,{ path: 'seckill', name: 'admin-seckill', component: AdminSeckillView }
+        ,{ path: 'platform-orders', name: 'admin-platform-orders', component: AdminPlatformOrdersView }
       ]
     },
     { path: '/login', name: 'login', component: LoginView },

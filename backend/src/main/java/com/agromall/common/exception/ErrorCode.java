@@ -34,6 +34,8 @@ public enum ErrorCode {
     PAYMENT_SIGNATURE_INVALID(1031, "Payment signature is invalid"),
     PAYMENT_AMOUNT_MISMATCH(1032, "Payment amount does not match order"),
     PAYMENT_EXPIRED(1033, "Payment has expired"),
+    PLATFORM_FUNDS_INSUFFICIENT(1034, "平台可用资金不足"),
+    PLATFORM_FUND_OPERATION_INVALID(1035, "平台资金操作无效"),
     INTERNAL_ERROR(9999, "Internal server error");
 
     private final int code;

@@ -20,6 +20,8 @@ public class Order {
     private String orderNo;
     private Long buyerId;
     private Long farmerId;
+    private String sellerType;
+    private Long platformBusinessId;
     private String orderType;
     private String status;
     private BigDecimal totalAmount;
@@ -49,6 +51,13 @@ public class Order {
         Order order = create(orderNo, buyerId, farmerId, totalAmount, receiverName, receiverPhone, receiverAddress);
         order.status = OrderStatus.PENDING_PAYMENT.name();
         order.orderType = "SECKILL";
+        return order;
+    }
+
+    public static Order createPlatformSeckill(String orderNo, Long buyerId, BigDecimal totalAmount,
+                                               String receiverName, String receiverPhone, String receiverAddress) {
+        Order order = create(orderNo, buyerId, null, totalAmount, receiverName, receiverPhone, receiverAddress);
+        order.orderType = "SECKILL"; order.sellerType = "PLATFORM"; order.platformBusinessId = 1L;
         return order;
     }
 }

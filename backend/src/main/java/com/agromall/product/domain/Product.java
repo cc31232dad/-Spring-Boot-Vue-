@@ -22,6 +22,10 @@ public class Product {
     private Long id;
     private Long categoryId;
     private Long farmerId;
+    private String ownerType;
+    private String saleMode;
+    private Long platformBusinessId;
+    private Long sourceProductId;
     private String name;
     private String description;
     private BigDecimal price;
@@ -51,6 +55,13 @@ public class Product {
         product.imageUrl = imageUrl;
         product.submitForReview();
         return product;
+    }
+
+    public static Product createPlatformSeckill(Product source, Long platformBusinessId) {
+        Product product = new Product(); product.categoryId = source.categoryId; product.name = source.name;
+        product.description = source.description; product.price = source.price; product.stock = 0;
+        product.originPlace = source.originPlace; product.imageUrl = source.imageUrl; product.status = ProductStatus.ON_SALE.name();
+        product.ownerType = "PLATFORM"; product.saleMode = "SECKILL_ONLY"; product.platformBusinessId = platformBusinessId; product.sourceProductId = source.id; return product;
     }
 
     public void update(Long categoryId, String name, String description, BigDecimal price,

@@ -19,6 +19,7 @@ public class SeckillActivity {
     private Long id;
     private Long productId;
     private Long farmerId;
+    private Long platformBusinessId;
     private BigDecimal seckillPrice;
     private Integer totalStock;
     private Integer limitPerUser;

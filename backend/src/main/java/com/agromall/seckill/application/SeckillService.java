@@ -19,6 +19,7 @@ import com.agromall.seckill.domain.SeckillOrder;
 import com.agromall.seckill.infrastructure.SeckillActivityMapper;
 import com.agromall.seckill.infrastructure.SeckillOrderMapper;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.agromall.platform.infrastructure.PlatformInventoryMapper;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -37,16 +38,18 @@ public class SeckillService {
     private final OrderMapper orderMapper;
     private final OrderItemMapper orderItemMapper;
     private final SeckillOrderMapper seckillOrderMapper;
+    private final PlatformInventoryMapper platformInventoryMapper;
 
     public SeckillService(SeckillActivityMapper activityMapper, ProductMapper productMapper,
                           SeckillRedisReservation reservation, OrderMapper orderMapper,
-                          OrderItemMapper orderItemMapper, SeckillOrderMapper seckillOrderMapper) {
+                          OrderItemMapper orderItemMapper, SeckillOrderMapper seckillOrderMapper, PlatformInventoryMapper platformInventoryMapper) {
         this.activityMapper = activityMapper;
         this.productMapper = productMapper;
         this.reservation = reservation;
         this.orderMapper = orderMapper;
         this.orderItemMapper = orderItemMapper;
         this.seckillOrderMapper = seckillOrderMapper;
+        this.platformInventoryMapper = platformInventoryMapper;
     }
 
     public SeckillActivity createActivity(Long farmerId, Long productId, BigDecimal price, int stock,
@@ -57,14 +60,15 @@ public class SeckillService {
     public SeckillActivity createActivity(Long actorId, boolean admin, Long productId, BigDecimal price, int stock,
                                           LocalDateTime startAt, LocalDateTime endAt) {
         Product product = productMapper.selectById(productId);
-        if (product == null || (!admin && !product.getFarmerId().equals(actorId))) {
+        if (product == null || !"PLATFORM".equals(product.getOwnerType()) || !"SECKILL_ONLY".equals(product.getSaleMode())) {
             throw new BusinessException(ErrorCode.PRODUCT_NOT_FOUND);
         }
-        if (stock <= 0 || stock > product.getStock() || !endAt.isAfter(startAt)
+        var inventory = platformInventoryMapper.findByProductId(productId);
+        if (inventory == null || stock <= 0 || stock > inventory.getAvailableStock() || !endAt.isAfter(startAt)
                 || price.signum() < 0) {
             throw new BusinessException(ErrorCode.SECKILL_NOT_PUBLISHABLE);
         }
-        SeckillActivity activity = SeckillActivity.draft(productId, product.getFarmerId(), price, stock, 1, startAt, endAt);
+        SeckillActivity activity = SeckillActivity.draft(productId, null, price, stock, 1, startAt, endAt); activity.setPlatformBusinessId(1L);
         activityMapper.insert(activity);
         return activity;
     }
@@ -72,8 +76,8 @@ public class SeckillService {
     public void publish(Long activityId) {
         SeckillActivity activity = get(activityId);
         Product product = productMapper.selectById(activity.getProductId());
-        if (product == null || !ProductStatus.ON_SALE.name().equals(product.getStatus())
-                || activity.getTotalStock() > product.getStock()
+        if (product == null || !"PLATFORM".equals(product.getOwnerType())
+                || platformInventoryMapper.reserveForActivity(product.getId(), activity.getTotalStock()) != 1
                 || activityMapper.markPublished(activityId) != 1) {
             throw new BusinessException(ErrorCode.SECKILL_NOT_PUBLISHABLE);
         }
@@ -113,11 +117,11 @@ public class SeckillService {
         boolean stockDeducted = false;
         try {
             Product product = productMapper.selectById(activity.getProductId());
-            if (product == null || productMapper.deductStock(product.getId(), 1) != 1) {
+            if (product == null || platformInventoryMapper.lockForOrder(product.getId(), 1) != 1) {
                 throw new BusinessException(ErrorCode.INSUFFICIENT_STOCK);
             }
             stockDeducted = true;
-            Order order = Order.createSeckill(nextOrderNo(), userId, activity.getFarmerId(), activity.getSeckillPrice(),
+            Order order = Order.createPlatformSeckill(nextOrderNo(), userId, activity.getSeckillPrice(),
                     request.receiverName(), request.receiverPhone(), request.receiverAddress());
             orderMapper.insert(order);
             OrderItem item = OrderItem.create(order.getId(), product.getId(), product.getName(), product.getImageUrl(),
@@ -131,7 +135,7 @@ public class SeckillService {
                     order.getReceiverPhone(), order.getReceiverAddress(), List.of(itemView));
         } catch (RuntimeException exception) {
             if (stockDeducted) {
-                productMapper.restoreStock(activity.getProductId(), 1);
+                platformInventoryMapper.restoreToActivity(activity.getProductId(), 1);
             }
             reservation.compensate(activityId, userId);
             throw new BusinessException(ErrorCode.SECKILL_ORDER_FAILED);
@@ -154,23 +158,17 @@ public class SeckillService {
     public void cancel(Long activityId, Long userId) {
         SeckillOrder seckillOrder = seckillOrderMapper.selectOne(new LambdaQueryWrapper<SeckillOrder>()
                 .eq(SeckillOrder::getActivityId, activityId).eq(SeckillOrder::getBuyerId, userId));
-        if (seckillOrder == null || orderMapper.markCancelledIfAwaitingPayment(seckillOrder.getOrderId()) != 1) {
+        if (seckillOrder == null || orderMapper.markCancelledIfPending(seckillOrder.getOrderId()) != 1) {
             throw new BusinessException(ErrorCode.INVALID_ORDER_STATUS);
         }
         SeckillActivity activity = get(activityId);
-        productMapper.restoreStock(activity.getProductId(), 1);
+        platformInventoryMapper.restoreToActivity(activity.getProductId(), 1);
         reservation.release(activityId, userId);
     }
 
     @org.springframework.transaction.annotation.Transactional
     public void cancelExpired() {
-        for (SeckillOrder seckillOrder : seckillOrderMapper.selectExpired(LocalDateTime.now().minusMinutes(15))) {
-            if (orderMapper.markCancelledIfAwaitingPayment(seckillOrder.getOrderId()) == 1) {
-                SeckillActivity activity = get(seckillOrder.getActivityId());
-                productMapper.restoreStock(activity.getProductId(), seckillOrder.getQuantity());
-                reservation.release(seckillOrder.getActivityId(), seckillOrder.getBuyerId());
-            }
-        }
+        // 平台秒杀直接生成待发货订单，不存在待支付超时取消。
     }
 
     private String nextOrderNo() {
