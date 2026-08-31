@@ -76,12 +76,21 @@ public class SeckillService {
     public void publish(Long activityId) {
         SeckillActivity activity = get(activityId);
         Product product = productMapper.selectById(activity.getProductId());
-        if (product == null || !"PLATFORM".equals(product.getOwnerType())
-                || platformInventoryMapper.reserveForActivity(product.getId(), activity.getTotalStock()) != 1
-                || activityMapper.markPublished(activityId) != 1) {
+        if (product == null || !"PLATFORM".equals(product.getOwnerType())) {
             throw new BusinessException(ErrorCode.SECKILL_NOT_PUBLISHABLE);
         }
-        reservation.warmStock(activityId, activity.getTotalStock());
+        if (platformInventoryMapper.reserveForActivity(product.getId(), activity.getTotalStock()) != 1) {
+            throw new BusinessException(ErrorCode.SECKILL_NOT_PUBLISHABLE);
+        }
+        try {
+            if (activityMapper.markPublished(activityId) != 1) {
+                throw new BusinessException(ErrorCode.SECKILL_NOT_PUBLISHABLE);
+            }
+            reservation.warmStock(activityId, activity.getTotalStock());
+        } catch (RuntimeException exception) {
+            platformInventoryMapper.releaseActivity(product.getId(), activity.getTotalStock());
+            throw exception;
+        }
     }
 
     public void end(Long activityId) {
