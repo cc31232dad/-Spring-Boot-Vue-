@@ -3,8 +3,9 @@ import http from './http'
 export interface SeckillActivity {
   id: number
   productId: number
-  farmerId: number
-  status: 'DRAFT' | 'PUBLISHED' | 'ENDED'
+  farmerId: number | null
+  platformBusinessId?: number | null
+  status: 'DRAFT' | 'PUBLISHED' | 'ENDED' | 'CANCELLED'
   seckillPrice: number
   totalStock: number
   limitPerUser: number

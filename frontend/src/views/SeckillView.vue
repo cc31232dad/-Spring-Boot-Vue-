@@ -32,7 +32,7 @@ async function rush(activity: api.SeckillActivity) {
   message.value = ''
   try {
     await store.rush(activity.id, { receiverName: receiverName.value, receiverPhone: receiverPhone.value, receiverAddress: receiverAddress.value })
-    message.value = '抢购成功，订单已生成，请尽快完成支付。'
+    message.value = '抢购成功，订单已进入待发货。'
   } catch (cause) {
     message.value = cause instanceof Error ? cause.message : '抢购失败，请稍后重试。'
   } finally {

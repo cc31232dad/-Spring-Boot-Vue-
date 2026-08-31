@@ -5,9 +5,9 @@ export interface OrderExperience {
   review: boolean
 }
 
-export function getOrderExperience(status: OrderStatus): OrderExperience {
+export function getOrderExperience(status: OrderStatus, orderType?: 'NORMAL' | 'SECKILL'): OrderExperience {
   return {
-    payment: status === 'PENDING_PAYMENT',
+    payment: status === 'PENDING_PAYMENT' && orderType !== 'SECKILL',
     review: status === 'COMPLETED',
   }
 }

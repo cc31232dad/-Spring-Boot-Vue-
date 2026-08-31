@@ -24,7 +24,9 @@ export interface Order {
   id: number
   orderNo: string
   buyerId: number
-  farmerId: number
+  farmerId: number | null
+  sellerType?: 'FARMER' | 'PLATFORM'
+  platformBusinessId?: number | null
   status: OrderStatus
   orderType: 'NORMAL' | 'SECKILL'
   totalAmount: number
