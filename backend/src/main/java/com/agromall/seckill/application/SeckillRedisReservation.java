@@ -70,6 +70,10 @@ public class SeckillRedisReservation {
         compensate(activityId, userId);
     }
 
+    public void closeActivity(Long activityId) {
+        redis.delete(stockKey(activityId));
+    }
+
     public String stockKey(Long activityId) {
         return keyPrefix + "seckill:stock:" + activityId;
     }

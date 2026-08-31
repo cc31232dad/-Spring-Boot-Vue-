@@ -94,9 +94,15 @@ public class SeckillService {
     }
 
     public void end(Long activityId) {
+        SeckillActivity activity = get(activityId);
         if (activityMapper.markEnded(activityId) != 1) {
             throw new BusinessException(ErrorCode.SECKILL_ACTIVITY_NOT_FOUND);
         }
+        var stock = platformInventoryMapper.findByProductId(activity.getProductId());
+        if (stock != null && stock.getActivityReservedStock() != null && stock.getActivityReservedStock() > 0) {
+            platformInventoryMapper.releaseActivity(activity.getProductId(), stock.getActivityReservedStock());
+        }
+        reservation.closeActivity(activityId);
     }
 
     public SeckillActivity get(Long activityId) {
