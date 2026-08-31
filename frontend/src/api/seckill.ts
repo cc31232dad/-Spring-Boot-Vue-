@@ -32,3 +32,9 @@ export async function rush(id: number, payload: SeckillRushPayload) {
 export async function cancel(id: number) {
   await http.patch(`/seckill/${id}/cancel`)
 }
+
+export async function createActivity(payload: { productId: number; seckillPrice: number; totalStock: number; startAt: string; endAt: string }): Promise<SeckillActivity> {
+  const { data } = await http.post('/admin/seckill', payload); return data.data as SeckillActivity
+}
+export async function publishActivity(id: number): Promise<void> { await http.patch(`/admin/seckill/${id}/publish`) }
+export async function endActivity(id: number): Promise<void> { await http.patch(`/admin/seckill/${id}/end`) }
