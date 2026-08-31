@@ -84,4 +84,14 @@ public class OrderController {
     public ApiResponse<List<OrderView>> adminOrders() {
         return ApiResponse.ok(orderService.listAdminOrders());
     }
+
+    @GetMapping("/api/admin/platform/orders")
+    public ApiResponse<List<OrderView>> platformOrders() {
+        return ApiResponse.ok(orderService.listPlatformOrders());
+    }
+
+    @PatchMapping("/api/admin/platform/orders/{id}/ship")
+    public ApiResponse<OrderView> shipPlatform(@PathVariable Long id) {
+        return ApiResponse.ok(orderService.shipPlatformOrder(id));
+    }
 }

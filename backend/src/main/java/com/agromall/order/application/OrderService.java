@@ -15,6 +15,7 @@ import com.agromall.order.infrastructure.OrderMapper;
 import com.agromall.product.domain.Product;
 import com.agromall.product.domain.ProductStatus;
 import com.agromall.product.infrastructure.ProductMapper;
+import com.agromall.platform.infrastructure.PlatformInventoryMapper;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -38,13 +39,15 @@ public class OrderService {
     private final ProductMapper productMapper;
     private final OrderMapper orderMapper;
     private final OrderItemMapper orderItemMapper;
+    private final PlatformInventoryMapper platformInventoryMapper;
 
     public OrderService(CartService cartService, ProductMapper productMapper, OrderMapper orderMapper,
-                        OrderItemMapper orderItemMapper) {
+                        OrderItemMapper orderItemMapper, PlatformInventoryMapper platformInventoryMapper) {
         this.cartService = cartService;
         this.productMapper = productMapper;
         this.orderMapper = orderMapper;
         this.orderItemMapper = orderItemMapper;
+        this.platformInventoryMapper = platformInventoryMapper;
     }
 
     @Transactional
@@ -129,6 +132,29 @@ public class OrderService {
                 .stream().map(this::toView).toList();
     }
 
+    public List<OrderView> listPlatformOrders() {
+        return orderMapper.selectList(new LambdaQueryWrapper<Order>()
+                        .eq(Order::getSellerType, "PLATFORM")
+                        .orderByDesc(Order::getCreatedAt))
+                .stream().map(this::toView).toList();
+    }
+
+    @Transactional
+    public OrderView shipPlatformOrder(Long orderId) {
+        Order order = orderMapper.selectById(orderId);
+        if (order == null || !"PLATFORM".equals(order.getSellerType())
+                || orderMapper.markShippedIfPending(orderId) != 1) {
+            throw new BusinessException(ErrorCode.INVALID_ORDER_STATUS);
+        }
+        for (OrderItem item : orderItems(orderId)) {
+            if (platformInventoryMapper.ship(item.getProductId(), item.getQuantity()) != 1) {
+                throw new BusinessException(ErrorCode.INVALID_ORDER_STATUS);
+            }
+        }
+        order.setStatus(OrderStatus.SHIPPED.name());
+        return toView(order);
+    }
+
     @Transactional
     public OrderView cancel(Long buyerId, Long orderId) {
         Order order = ownedOrder(buyerId, orderId);
@@ -137,7 +163,13 @@ public class OrderService {
         }
         List<OrderItem> items = orderItems(order.getId());
         for (OrderItem item : items) {
-            productMapper.restoreStock(item.getProductId(), item.getQuantity());
+            if ("PLATFORM".equals(order.getSellerType())) {
+                if (platformInventoryMapper.restoreToAvailable(item.getProductId(), item.getQuantity()) != 1) {
+                    throw new BusinessException(ErrorCode.INVALID_ORDER_STATUS);
+                }
+            } else {
+                productMapper.restoreStock(item.getProductId(), item.getQuantity());
+            }
         }
         order.setStatus(OrderStatus.CANCELLED.name());
         return toView(order, items);
