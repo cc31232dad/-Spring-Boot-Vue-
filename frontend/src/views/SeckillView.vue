@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import * as api from '../api/seckill'
 import { useAuthStore } from '../stores/auth'
 import { useSeckillStore } from '../stores/seckill'
+import { activityState } from './seckillState'
 
 const store = useSeckillStore()
 const auth = useAuthStore()
@@ -15,11 +16,12 @@ const receiverPhone = ref('')
 const receiverAddress = ref('')
 
 const now = ref(Date.now())
-const activeActivities = computed(() => store.activities.filter((activity) => new Date(activity.endAt).getTime() > now.value))
+const activeActivities = computed(() => store.activities.filter((activity) => ['UPCOMING', 'RUNNING', 'SOLD_OUT'].includes(activityState(activity, new Date(now.value)))))
 
 function activityLabel(activity: api.SeckillActivity) {
-  const start = new Date(activity.startAt).getTime()
-  if (now.value < start) return '即将开始'
+  const state = activityState(activity, new Date(now.value))
+  if (state === 'UPCOMING') return '即将开始'
+  if (state === 'SOLD_OUT') return '已售罄'
   return '立即抢购'
 }
 
