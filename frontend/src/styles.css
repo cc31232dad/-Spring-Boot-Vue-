@@ -290,3 +290,27 @@ a { color: var(--leaf-green); font-weight: 700; }
 .workspace-order-list { display: grid; }.workspace-order-list article { display: grid; grid-template-columns: minmax(0,1fr) auto auto; align-items: center; gap: 18px; padding: 15px 0; border-bottom: 1px solid #edf1ed; }.workspace-order-list article:last-child { border-bottom: 0; }.workspace-order-list article > div { display: grid; gap: 4px; min-width: 0; }.workspace-order-list article > div span { overflow: hidden; color: #718076; font-size: .8rem; text-overflow: ellipsis; white-space: nowrap; }.workspace-order-list article > strong { color: #b35e20; white-space: nowrap; }.workspace-status { padding: 5px 8px; border-radius: 999px; color: #25683d; background: #e3f0e4; font-size: .74rem; white-space: nowrap; }.workspace-panel > .workspace-empty { padding: 28px 0 8px; border: 0; background: transparent; box-shadow: none; }
 @media (max-width: 760px) { .workspace-sidebar { transform: translateX(-100%); transition: transform .2s ease; }.workspace-sidebar.open { transform: translateX(0); }.workspace-main { margin-left: 0; }.workspace-menu, .workspace-close { display: grid; place-items: center; }.workspace-topbar { justify-content: flex-start; gap: 14px; padding: 0 18px; }.workspace-topbar > p { margin-left: auto; }.workspace-close { margin-left: auto; }.workspace-scrim { position: fixed; z-index: 15; inset: 0; display: block; border: 0; background: rgba(15,32,21,.38); }.workspace-page-header { align-items: flex-start; flex-direction: column; }.workspace-primary-link { width: 100%; justify-content: center; }.workspace-page { padding-top: 26px; }.workspace-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }.workspace-metrics article { min-height: 96px; padding: 16px; }.workspace-task-strip { grid-template-columns: minmax(0,1fr) auto; gap: 14px 10px; padding: 16px; }.workspace-panel { padding: 17px; }.workspace-order-list article { grid-template-columns: minmax(0,1fr) auto; }.workspace-order-list .workspace-status { grid-row: 2; }.workspace-order-list article > strong { grid-column: 2; grid-row: 1 / span 2; } }
 @media (prefers-reduced-motion: reduce) { .workspace-sidebar { transition: none; } }
+
+
+/* Temporary account switching panel */
+.account-switcher { display: grid; gap: 12px; width: 100%; max-width: 208px; margin: 0 0 16px; padding: 14px 12px; border: 1px solid rgba(255,255,255,.16); border-radius: 8px; color: #e9f4eb; background: rgba(0,0,0,.12); }
+.account-switcher-heading { display: flex; align-items: start; justify-content: space-between; gap: 8px; min-width: 0; }
+.account-switcher-eyebrow { margin: 0 0 3px; color: rgba(233,244,235,.68); font-size: .68rem; }
+.account-switcher h2 { margin: 0; color: #fff; font-size: .95rem; }
+.account-switcher-current { max-width: 100px; overflow-wrap: anywhere; color: #fff; font-size: .78rem; font-weight: 700; text-align: right; }
+.account-switcher-roles { margin: -4px 0 0; color: rgba(233,244,235,.78); font-size: .74rem; }
+.account-switcher-list { display: grid; gap: 8px; max-height: 230px; overflow-y: auto; overflow-x: hidden; padding-right: 2px; }
+.account-switcher-session { display: grid; gap: 8px; min-width: 0; padding: 9px; border: 1px solid rgba(255,255,255,.12); border-radius: 6px; background: rgba(255,255,255,.07); }
+.account-switcher-session-info { display: grid; gap: 3px; min-width: 0; }
+.account-switcher-session-info strong { overflow-wrap: anywhere; color: #fff; font-size: .78rem; }
+.account-switcher-session-info span { color: rgba(233,244,235,.68); font-size: .68rem; }
+.account-switcher-actions { display: grid; gap: 5px; }
+.account-switcher button { min-width: 0; min-height: 30px; padding: 5px 7px; border: 1px solid rgba(255,255,255,.2); border-radius: 4px; color: #e9f4eb; background: rgba(255,255,255,.08); font-size: .7rem; line-height: 1.25; overflow-wrap: anywhere; cursor: pointer; }
+.account-switcher button:hover:not(:disabled) { background: rgba(255,255,255,.17); }
+.account-switcher button:disabled { cursor: wait; opacity: .55; }
+.account-switcher-clear { width: 100%; }
+.account-switcher-empty { margin: 0; color: rgba(233,244,235,.62); font-size: .74rem; }
+.account-switcher-error { margin: 0; color: #ffd8c9; font-size: .72rem; line-height: 1.4; overflow-wrap: anywhere; }
+@media (max-width: 760px) { .account-switcher { max-width: none; margin: 0; }.account-switcher-list { max-height: 180px; } }
+
+
