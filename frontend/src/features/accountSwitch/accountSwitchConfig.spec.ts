@@ -23,4 +23,3 @@ describe('account switch environment gate', () => {
     expect(ACCOUNT_SWITCH_MAX_SESSIONS).toBe(10)
   })
 })
-
