@@ -18,9 +18,12 @@ http.interceptors.response.use(
   (response) => response,
   async (error) => {
     if (error.response?.status === 401) {
-      useAuthStore().clearSession()
-      if (router.currentRoute.value.name !== 'login') {
-        await router.replace({ name: 'login' })
+      const auth = useAuthStore()
+      if (!auth.isSwitchingSession) {
+        auth.clearSession()
+        if (router.currentRoute.value.name !== 'login') {
+          await router.replace({ name: 'login' })
+        }
       }
     }
 
