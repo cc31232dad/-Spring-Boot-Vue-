@@ -66,7 +66,7 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   function saveCurrentSession(lastRoute = ''): void {
-    if (!isAccountSwitchEnabled() || !accessToken.value || userId.value === null || !username.value) return
+    if (isSwitchingSession.value || !isAccountSwitchEnabled() || !accessToken.value || userId.value === null || !username.value) return
     upsertSavedSession({
       userId: userId.value,
       username: username.value,
@@ -83,6 +83,7 @@ export const useAuthStore = defineStore('auth', () => {
 
   async function switchSession(session: SavedAccountSession): Promise<authApi.CurrentUser> {
     if (!isAccountSwitchEnabled()) throw new Error('账号切换未启用')
+    if (isSwitchingSession.value) throw new Error('账号切换进行中')
     const previousToken = accessToken.value
     const previousUserId = userId.value
     const previousUsername = username.value

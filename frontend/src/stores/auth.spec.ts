@@ -115,6 +115,53 @@ describe('auth store', () => {
     expect(store.listSavedSessions()).toHaveLength(2)
   })
 
+  it('does not save a mixed identity while a session switch is verifying', async () => {
+    const target: SavedAccountSession = { userId: 9, username: 'admin', roles: ['ADMIN'], accessToken: 'admin-jwt', lastRoute: '/admin', updatedAt: '2026-01-01' }
+    let resolveSwitch!: (user: authApi.CurrentUser) => void
+    vi.spyOn(authApi, 'login').mockResolvedValue({ accessToken: 'current-jwt', tokenType: 'Bearer' })
+    vi.spyOn(authApi, 'me')
+      .mockResolvedValueOnce({ userId: 7, username: 'alice', roles: ['USER'] })
+      .mockReturnValueOnce(new Promise((resolve) => { resolveSwitch = resolve }))
+    const store = useAuthStore()
+    await store.login({ username: 'alice', password: 'Passw0rd!' })
+    await store.loadCurrentUser()
+
+    const switching = store.switchSession(target)
+    await Promise.resolve()
+    store.saveCurrentSession('/mixed')
+    expect(store.listSavedSessions().map((item) => item.userId)).toEqual([7])
+    expect(store.listSavedSessions()[0]).toMatchObject({ userId: 7, accessToken: 'current-jwt', lastRoute: '' })
+
+    resolveSwitch({ userId: 9, username: 'admin', roles: ['ADMIN'] })
+    await switching
+  })
+
+  it('rejects a concurrent switch without changing state while the first switch completes', async () => {
+    const first: SavedAccountSession = { userId: 9, username: 'admin', roles: ['ADMIN'], accessToken: 'admin-jwt', lastRoute: '/admin', updatedAt: '2026-01-01' }
+    const second: SavedAccountSession = { userId: 10, username: 'other', roles: ['USER'], accessToken: 'other-jwt', lastRoute: '/', updatedAt: '2026-01-02' }
+    let resolveFirst!: (user: authApi.CurrentUser) => void
+    vi.spyOn(authApi, 'login').mockResolvedValue({ accessToken: 'current-jwt', tokenType: 'Bearer' })
+    const me = vi.spyOn(authApi, 'me')
+      .mockResolvedValueOnce({ userId: 7, username: 'alice', roles: ['USER'] })
+      .mockReturnValueOnce(new Promise((resolve) => { resolveFirst = resolve }))
+    const store = useAuthStore()
+    await store.login({ username: 'alice', password: 'Passw0rd!' })
+    await store.loadCurrentUser()
+
+    const firstSwitch = store.switchSession(first)
+    await expect(store.switchSession(second)).rejects.toThrow(/进行中/)
+    expect(store.accessToken).toBe('admin-jwt')
+    expect(store.userId).toBe(7)
+    expect(me).toHaveBeenCalledTimes(2)
+
+    resolveFirst({ userId: 9, username: 'admin', roles: ['ADMIN'] })
+    await firstSwitch
+    expect(store.accessToken).toBe('admin-jwt')
+    expect(store.userId).toBe(9)
+    expect(store.username).toBe('admin')
+    expect(store.roles).toEqual(['ADMIN'])
+  })
+
   it('disables all account switch persistence and switching when the feature is gated', async () => {
     vi.spyOn(accountSwitchConfig, 'isAccountSwitchEnabled').mockReturnValue(false)
     vi.spyOn(authApi, 'login').mockResolvedValue({ accessToken: 'jwt', tokenType: 'Bearer' })
