@@ -5,4 +5,4 @@ import java.util.List;
 
 public record OrderView(Long id, String orderNo, Long buyerId, Long farmerId, String status,
                         String orderType, BigDecimal totalAmount, String receiverName, String receiverPhone,
-                        String receiverAddress, List<OrderItemView> items) {}
+                        String receiverAddress, List<OrderItemView> items, String sellerType, Long platformBusinessId) {}

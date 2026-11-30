@@ -31,12 +31,19 @@ public class SeckillController {
 
     @GetMapping("/{id}")
     public ApiResponse<SeckillActivityView> detail(@PathVariable Long id) {
-        return ApiResponse.ok(service.toView(service.get(id)));
+        var activity=service.get(id);
+        if (!"PUBLISHED".equals(activity.getStatus())) {
+            throw new com.agromall.common.exception.BusinessException(com.agromall.common.exception.ErrorCode.SECKILL_ACTIVITY_NOT_FOUND);
+        }
+        return ApiResponse.ok(service.toView(activity));
     }
 
     @PostMapping("/{id}/rush")
     public ApiResponse<OrderView> rush(@AuthenticationPrincipal JwtService.JwtPrincipal principal,
                                       @PathVariable Long id, @Valid @RequestBody SeckillRequest request) {
+        if (principal == null || !principal.roles().contains("USER")) {
+            throw new com.agromall.common.exception.BusinessException(com.agromall.common.exception.ErrorCode.FORBIDDEN);
+        }
         return ApiResponse.ok(service.rush(id, principal.userId(), request));
     }
 

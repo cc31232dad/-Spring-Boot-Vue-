@@ -91,4 +91,16 @@ class ProductCatalogApiTest {
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value(1006));
     }
+
+    @Test
+    void platformSeckillProductsAreNotOrdinaryCatalogProducts() throws Exception {
+        Product platform = Product.createPlatformSeckill(productMapper.selectById(onSaleProductId), 1L);
+        platform.setName("平台专属秒杀苹果");
+        productMapper.insert(platform);
+        mvc.perform(get("/api/products").param("keyword", "平台专属秒杀苹果"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.length()").value(0));
+        mvc.perform(get("/api/products/{id}", platform.getId()))
+                .andExpect(status().isNotFound());
+    }
 }

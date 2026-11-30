@@ -5,6 +5,8 @@ import com.agromall.platform.application.ProcurementService;
 import com.agromall.platform.domain.PlatformProcurement;
 import com.agromall.platform.domain.ProcurementStatus;
 import com.agromall.platform.infrastructure.PlatformProcurementMapper;
+import com.agromall.platform.infrastructure.PlatformInventoryMapper;
+import com.agromall.platform.application.PlatformInventoryService;
 import com.agromall.product.domain.Product;
 import com.agromall.product.infrastructure.ProductMapper;
 import org.junit.jupiter.api.Test;
@@ -25,13 +27,23 @@ class ProcurementReceivingUnitTest {
         procurement.setSourceProductId(3L);
         procurement.setQuantity(4);
         procurement.setTotalAmount(new java.math.BigDecimal("20.00"));
-        when(mapper.selectById(7L)).thenReturn(procurement);
-        when(mapper.updateStatus(7L, "IN_TRANSIT", "RECEIVED")).thenReturn(1);
+        when(mapper.selectByIdForUpdate(7L)).thenReturn(procurement);
+        when(mapper.selectDetail(7L)).thenReturn(procurement);
+        when(mapper.updateById(procurement)).thenReturn(1);
+        Product source = new Product(); source.setId(3L);
+        Product platform = new Product(); platform.setId(11L);
+        when(products.selectByIdForUpdate(3L)).thenReturn(source);
+        when(products.findPlatformProduct(1L,3L)).thenReturn(platform);
+        var inventory = mock(PlatformInventoryMapper.class);
+        when(inventory.receive(11L,4)).thenReturn(1);
+        var inventoryService = mock(PlatformInventoryService.class);
 
-        var service = new ProcurementService(mapper, products, funds);
+        var service = new ProcurementService(mapper, products, funds, inventory, inventoryService);
         var result = service.receive(9L, 7L);
 
         assertThat(result.status()).isEqualTo(ProcurementStatus.RECEIVED.name());
-        verify(mapper).updateStatus(7L, "IN_TRANSIT", "RECEIVED");
+        verify(funds).settle(procurement.getTotalAmount(),7L,9L);
+        verify(inventoryService).recordLedger(11L,"PROCUREMENT_RECEIVE",4,"PROCUREMENT",7L,9L);
+        verify(products,never()).deductStock(anyLong(),anyInt());
     }
 }

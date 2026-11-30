@@ -37,6 +37,7 @@ public class Order {
         order.orderNo = orderNo;
         order.buyerId = buyerId;
         order.farmerId = farmerId;
+        order.sellerType = "FARMER";
         order.orderType = "NORMAL";
         order.status = OrderStatus.PENDING_SHIPMENT.name();
         order.totalAmount = totalAmount;

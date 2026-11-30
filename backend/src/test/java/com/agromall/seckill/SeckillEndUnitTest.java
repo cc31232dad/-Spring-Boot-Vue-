@@ -25,10 +25,13 @@ class SeckillEndUnitTest {
         var links = mock(SeckillOrderMapper.class);
         var inventory = mock(PlatformInventoryMapper.class);
         var activity = new SeckillActivity(); activity.setId(2L); activity.setProductId(8L); activity.setTotalStock(5);
+        activity.setStatus("PUBLISHED"); activity.setRemainingStock(3);
         var stock = new PlatformInventory(); stock.setActivityReservedStock(3);
-        when(activities.selectById(2L)).thenReturn(activity);
+        when(activities.lockById(2L)).thenReturn(activity);
         when(activities.markEnded(2L)).thenReturn(1);
         when(inventory.findByProductId(8L)).thenReturn(stock);
+        when(inventory.releaseActivity(8L,3)).thenReturn(1);
+        when(inventory.recordLedger(anyLong(),anyString(),anyInt(),anyString(),anyLong(),isNull())).thenReturn(1);
         var service = new SeckillService(activities, products, redis, orders, items, links, inventory);
         service.end(2L);
         verify(inventory).releaseActivity(8L, 3);

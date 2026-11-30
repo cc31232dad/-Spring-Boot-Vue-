@@ -1,8 +1,12 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
-import { listPlatformInventory, type PlatformInventory } from '../../api/platform'
-const rows = ref<PlatformInventory[]>([]); const loading = ref(false); const message = ref('')
-async function load() { loading.value = true; message.value = ''; try { rows.value = await listPlatformInventory() } catch { message.value = '库存加载失败，请重试' } finally { loading.value = false } }
+import { listAllPlatformStockLedger, listPlatformInventory, type PlatformInventory, type PlatformStockLedger } from '../../api/platform'
+import { errorMessage } from '../../api/auth'
+import { dateTime } from '../platformFlows'
+import '../platformFlows.css'
+const rows = ref<PlatformInventory[]>([]), ledger = ref<PlatformStockLedger[]>([]), loading = ref(false), error = ref('')
+const types: Record<string, string> = { PROCUREMENT_RECEIVE: '采购入库', RECEIVE: '采购入库', ACTIVITY_RESERVE: '活动划拨', ACTIVITY_RELEASE: '活动释放', ORDER_LOCK: '订单锁定', ORDER_CANCEL_ACTIVITY: '取消退回活动', ORDER_CANCEL_AVAILABLE: '取消退回可用', ORDER_SHIP: '订单出库' }
+async function load() { loading.value = true; error.value = ''; try { [rows.value, ledger.value] = await Promise.all([listPlatformInventory(), listAllPlatformStockLedger()]) } catch (cause) { error.value = errorMessage(cause) } finally { loading.value = false } }
 onMounted(load)
 </script>
-<template><main class="workspace-page"><h1>平台库存</h1><button type="button" @click="load" :disabled="loading">刷新库存</button><p v-if="message" role="alert">{{ message }}</p><p v-if="loading">加载中...</p><p v-else-if="!rows.length">暂无平台库存</p><ul v-else><li v-for="row in rows" :key="row.platformProductId">商品 {{ row.platformProductId }}：可售 {{ row.availableStock }}，活动锁定 {{ row.activityReservedStock }}，订单锁定 {{ row.orderLockedStock }}</li></ul></main></template>
+<template><main class="workspace-page platform-flow"><header class="workspace-page-header"><h1>平台库存</h1><button type="button" @click="load" :disabled="loading">刷新库存</button></header><p v-if="error" class="form-error" role="alert">{{ error }}</p><p v-if="loading" role="status">正在加载库存...</p><p v-else-if="!rows.length">暂无平台库存</p><section v-else class="flow-section"><h2>可用库存</h2><div class="flow-table-wrap"><table class="flow-table"><thead><tr><th>商品</th><th>可用库存</th><th>活动冻结</th><th>订单锁定</th></tr></thead><tbody><tr v-for="row in rows" :key="row.platformProductId"><td>{{ row.productName || `平台商品 #${row.platformProductId}` }}</td><td>{{ row.availableStock }}</td><td>{{ row.activityReservedStock }}</td><td>{{ row.orderLockedStock }}</td></tr></tbody></table></div></section><section class="flow-section"><h2>库存流水</h2><p v-if="!ledger.length && !loading">暂无库存流水</p><div v-if="ledger.length" class="flow-table-wrap"><table class="flow-table"><thead><tr><th>时间</th><th>商品</th><th>类型</th><th>数量</th><th>变更后可用</th><th>活动冻结</th><th>订单锁定</th><th>业务编号</th></tr></thead><tbody><tr v-for="row in ledger" :key="row.id"><td>{{ dateTime(row.createdAt) }}</td><td>#{{ row.platformProductId }}</td><td>{{ types[row.type] || row.type }}</td><td>{{ row.quantity }}</td><td>{{ row.availableAfter }}</td><td>{{ row.activityReservedAfter }}</td><td>{{ row.orderLockedAfter }}</td><td>#{{ row.referenceId ?? '暂无' }}</td></tr></tbody></table></div></section></main></template>

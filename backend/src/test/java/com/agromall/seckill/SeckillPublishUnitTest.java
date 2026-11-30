@@ -17,7 +17,7 @@ import static org.mockito.Mockito.*;
 
 class SeckillPublishUnitTest {
     @Test
-    void failedPublishReleasesReservedPlatformInventory() {
+    void repeatedPublishDoesNotReserveInventoryAgain() {
         var activities = mock(SeckillActivityMapper.class);
         var products = mock(ProductMapper.class);
         var redis = mock(SeckillRedisReservation.class);
@@ -26,14 +26,15 @@ class SeckillPublishUnitTest {
         var links = mock(SeckillOrderMapper.class);
         var inventory = mock(PlatformInventoryMapper.class);
         var activity = new SeckillActivity(); activity.setId(2L); activity.setProductId(8L); activity.setTotalStock(5);
+        activity.setStatus("PUBLISHED"); activity.setLimitPerUser(1);
         var product = new Product(); product.setId(8L); product.setOwnerType("PLATFORM");
-        when(activities.selectById(2L)).thenReturn(activity);
+        when(activities.lockById(2L)).thenReturn(activity);
         when(products.selectById(8L)).thenReturn(product);
         when(inventory.reserveForActivity(8L, 5)).thenReturn(1);
         when(activities.markPublished(2L)).thenReturn(0);
         var service = new SeckillService(activities, products, redis, orders, items, links, inventory);
         try { service.publish(2L); } catch (RuntimeException ignored) { }
-        verify(inventory).releaseActivity(8L, 5);
+        verify(inventory,never()).reserveForActivity(anyLong(),anyInt());
         verifyNoInteractions(redis);
     }
 }

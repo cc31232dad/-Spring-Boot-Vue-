@@ -4,6 +4,10 @@ import { listAdminProducts } from '../../api/products'
 
 type AdminDashboardError = 'pendingProducts' | 'onSaleProducts' | 'pendingFarmers' | 'orders'
 
+export function orderSellerLabel(order: Pick<Order, 'sellerType' | 'farmerId'>): string {
+  return order.sellerType === 'PLATFORM' ? '平台自营' : `农户 #${order.farmerId ?? '未知'}`
+}
+
 export interface AdminDashboardData {
   stats: { pendingProducts: number | null; onSaleProducts: number | null; pendingFarmers: number | null; orders: number | null }
   recentOrders: Order[]

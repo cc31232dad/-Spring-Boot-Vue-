@@ -3,6 +3,7 @@ package com.agromall.product;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.TestPropertySource;
@@ -25,20 +26,23 @@ class ProductImageResourceConfigTest {
     @Autowired
     private MockMvc mvc;
 
-    private final Path root = Path.of("uploads/products").toAbsolutePath().normalize();
-    private final Path fixture = root.resolve("resource-fixture.txt");
+    @Value("${agromall.upload.product-dir:uploads/products}")
+    private String productImageDirectory;
+    private Path fixture;
 
     @AfterEach
     void cleanFixture() throws Exception {
-        Files.deleteIfExists(fixture);
+        if (fixture != null) Files.deleteIfExists(fixture);
     }
 
     @Test
     void servesFilesFromConfiguredProductDirectory() throws Exception {
+        Path root=Path.of(productImageDirectory).toAbsolutePath().normalize();
         Files.createDirectories(root);
+        fixture=Files.createTempFile(root,"resource-fixture-",".txt");
         Files.writeString(fixture, "fixture");
 
-        mvc.perform(get("/uploads/products/resource-fixture.txt"))
+        mvc.perform(get("/uploads/products/"+fixture.getFileName()))
                 .andExpect(status().isOk());
     }
 

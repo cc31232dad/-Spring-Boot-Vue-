@@ -138,7 +138,8 @@ public class CartService {
         if (product == null) {
             throw new BusinessException(ErrorCode.PRODUCT_NOT_FOUND);
         }
-        if (!ProductStatus.ON_SALE.name().equals(product.getStatus())) {
+        if (!ProductStatus.ON_SALE.name().equals(product.getStatus())
+                || !"FARMER".equals(product.getOwnerType()) || !"NORMAL".equals(product.getSaleMode())) {
             throw new BusinessException(ErrorCode.PRODUCT_UNAVAILABLE);
         }
         return product;

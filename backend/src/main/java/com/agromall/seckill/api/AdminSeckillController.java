@@ -12,6 +12,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/admin/seckill")
 public class AdminSeckillController {
@@ -21,11 +23,16 @@ public class AdminSeckillController {
         this.service = service;
     }
 
+    @org.springframework.web.bind.annotation.GetMapping
+    public ApiResponse<List<SeckillActivityView>> list() {
+        return ApiResponse.ok(service.listForAdmin().stream().map(service::toView).toList());
+    }
+
     @PostMapping
     public ApiResponse<SeckillActivityView> create(@AuthenticationPrincipal JwtService.JwtPrincipal principal,
                                                    @Valid @RequestBody CreateSeckillActivityRequest request) {
         return ApiResponse.ok(service.toView(service.createActivity(principal.userId(), principal.roles().contains("ADMIN"), request.productId(),
-                request.seckillPrice(), request.totalStock(), request.startAt(), request.endAt())));
+                request.seckillPrice(), request.totalStock(), request.limitPerUser(), request.startAt(), request.endAt())));
     }
 
     @PatchMapping("/{id}/publish")
@@ -37,6 +44,12 @@ public class AdminSeckillController {
     @PatchMapping("/{id}/end")
     public ApiResponse<Void> end(@PathVariable Long id) {
         service.end(id);
+        return ApiResponse.ok(null);
+    }
+
+    @PatchMapping("/{id}/cancel")
+    public ApiResponse<Void> cancel(@PathVariable Long id) {
+        service.cancelActivity(id);
         return ApiResponse.ok(null);
     }
 }

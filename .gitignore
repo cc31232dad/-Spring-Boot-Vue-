@@ -10,6 +10,9 @@ backend/.m2-repository/
 backend/uploads/
 .m2-repository/
 frontend/node_modules/
+/node_modules/
 frontend/dist/
+/backend/runtime-*.log
+/frontend/runtime-*.log
 data/
 tests/load/output/

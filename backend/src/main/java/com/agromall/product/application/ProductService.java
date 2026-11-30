@@ -44,7 +44,9 @@ public class ProductService {
 
     public List<ProductSummaryView> listPublicProducts(String keyword, Long categoryId) {
         LambdaQueryWrapper<Product> wrapper = new LambdaQueryWrapper<Product>()
-                .eq(Product::getStatus, ProductStatus.ON_SALE.name());
+                .eq(Product::getStatus, ProductStatus.ON_SALE.name())
+                .eq(Product::getOwnerType, "FARMER")
+                .eq(Product::getSaleMode, "NORMAL");
         if (StringUtils.hasText(keyword)) {
             wrapper.like(Product::getName, keyword.trim());
         }
@@ -64,6 +66,8 @@ public class ProductService {
     public ProductDetailView getPublicProduct(Long id) {
         Product product = productMapper.selectOne(new LambdaQueryWrapper<Product>()
                         .eq(Product::getId, id)
+                        .eq(Product::getOwnerType, "FARMER")
+                        .eq(Product::getSaleMode, "NORMAL")
                         .eq(Product::getStatus, ProductStatus.ON_SALE.name()));
         if (product == null) {
             throw new BusinessException(ErrorCode.PRODUCT_NOT_FOUND);

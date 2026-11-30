@@ -5,6 +5,11 @@ export interface SeckillActivity {
   productId: number
   farmerId: number | null
   platformBusinessId?: number | null
+  productName?: string
+  imageUrl?: string
+  originalPrice?: number
+  remainingStock?: number
+  sellerType?: 'PLATFORM' | 'FARMER'
   status: 'DRAFT' | 'PUBLISHED' | 'ENDED' | 'CANCELLED'
   seckillPrice: number
   totalStock: number
@@ -24,6 +29,11 @@ export async function listActivities(): Promise<SeckillActivity[]> {
   return data.data as SeckillActivity[]
 }
 
+export async function listAdminActivities(): Promise<SeckillActivity[]> {
+  const { data } = await http.get('/admin/seckill')
+  return data.data as SeckillActivity[]
+}
+
 export async function rush(id: number, payload: SeckillRushPayload) {
   const { data } = await http.post(`/seckill/${id}/rush`, payload)
   return data.data
@@ -33,8 +43,9 @@ export async function cancel(id: number) {
   await http.patch(`/seckill/${id}/cancel`)
 }
 
-export async function createActivity(payload: { productId: number; seckillPrice: number; totalStock: number; startAt: string; endAt: string }): Promise<SeckillActivity> {
+export async function createActivity(payload: { productId: number; seckillPrice: number; totalStock: number; limitPerUser: number; startAt: string; endAt: string }): Promise<SeckillActivity> {
   const { data } = await http.post('/admin/seckill', payload); return data.data as SeckillActivity
 }
 export async function publishActivity(id: number): Promise<void> { await http.patch(`/admin/seckill/${id}/publish`) }
 export async function endActivity(id: number): Promise<void> { await http.patch(`/admin/seckill/${id}/end`) }
+export async function cancelActivity(id: number): Promise<void> { await http.patch(`/admin/seckill/${id}/cancel`) }

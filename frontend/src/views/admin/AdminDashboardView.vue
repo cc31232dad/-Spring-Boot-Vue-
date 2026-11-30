@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
-import { loadAdminDashboard, type AdminDashboardData } from './adminDashboard'
+import { loadAdminDashboard, orderSellerLabel, type AdminDashboardData } from './adminDashboard'
 
 const data = ref<AdminDashboardData | null>(null)
 const loading = ref(true)
@@ -24,7 +24,7 @@ onMounted(load)
       <p v-if="data.errors.length" class="workspace-warning" role="alert">部分数据暂时无法加载，其余管理信息仍可正常查看。</p>
       <section class="workspace-metrics" aria-label="平台指标"><article><span>待审核商品</span><strong>{{ metric(data.stats.pendingProducts) }}</strong></article><article><span>待审核农户</span><strong>{{ metric(data.stats.pendingFarmers) }}</strong></article><article><span>已上架商品</span><strong>{{ metric(data.stats.onSaleProducts) }}</strong></article><article><span>平台订单</span><strong>{{ metric(data.stats.orders) }}</strong></article></section>
       <section class="workspace-task-strip"><div><p>商品审核</p><strong>{{ metric(data.stats.pendingProducts) }} 件待处理</strong></div><RouterLink :to="{ name: 'admin-products' }">进入审核</RouterLink><div><p>农户审核</p><strong>{{ metric(data.stats.pendingFarmers) }} 份申请待处理</strong></div><RouterLink :to="{ name: 'admin-farmers' }">进入审核</RouterLink></section>
-      <section class="workspace-panel"><div class="workspace-panel-heading"><div><p class="eyebrow">平台事务</p><h2>最近订单</h2></div><RouterLink :to="{ name: 'admin-orders' }">查看全部</RouterLink></div><div v-if="data.recentOrders.length" class="workspace-order-list"><article v-for="order in data.recentOrders" :key="order.id"><div><strong>{{ order.orderNo }}</strong><span>买家 #{{ order.buyerId }} · 农户 #{{ order.farmerId }}</span></div><span class="workspace-status">{{ statusLabels[order.status] }}</span><strong>¥{{ order.totalAmount }}</strong></article></div><p v-else class="workspace-empty">平台暂时没有订单记录。</p></section>
+      <section class="workspace-panel"><div class="workspace-panel-heading"><div><p class="eyebrow">平台事务</p><h2>最近订单</h2></div><RouterLink :to="{ name: 'admin-orders' }">查看全部</RouterLink></div><div v-if="data.recentOrders.length" class="workspace-order-list"><article v-for="order in data.recentOrders" :key="order.id"><div><strong>{{ order.orderNo }}</strong><span>买家 #{{ order.buyerId }} · {{ orderSellerLabel(order) }}</span></div><span class="workspace-status">{{ statusLabels[order.status] }}</span><strong>¥{{ order.totalAmount }}</strong></article></div><p v-else class="workspace-empty">平台暂时没有订单记录。</p></section>
     </template>
   </main>
 </template>

@@ -2,6 +2,9 @@ package com.agromall.platform.infrastructure;
 import com.agromall.platform.domain.PlatformInventory; import com.baomidou.mybatisplus.core.mapper.BaseMapper; import org.apache.ibatis.annotations.*;
 @Mapper public interface PlatformInventoryMapper extends BaseMapper<PlatformInventory> {
  @Select("SELECT * FROM platform_inventory WHERE platform_product_id=#{productId}") PlatformInventory findByProductId(@Param("productId") long productId);
+ @Select("SELECT * FROM platform_inventory WHERE platform_product_id=#{productId} FOR UPDATE") PlatformInventory lockByProductId(@Param("productId") long productId);
+ @Insert("INSERT INTO platform_stock_ledger(platform_product_id,type,quantity,available_after,activity_reserved_after,order_locked_after,reference_type,reference_id,operator_id) SELECT platform_product_id,#{type},#{q},available_stock,activity_reserved_stock,order_locked_stock,#{referenceType},#{referenceId},#{operatorId} FROM platform_inventory WHERE platform_product_id=#{productId}")
+ int recordLedger(@Param("productId") Long productId,@Param("type") String type,@Param("q") int quantity,@Param("referenceType") String referenceType,@Param("referenceId") Long referenceId,@Param("operatorId") Long operatorId);
  @Update("UPDATE platform_inventory SET available_stock=available_stock+#{q}, version=version+1 WHERE platform_product_id=#{id}") int receive(@Param("id") long id,@Param("q") int q);
  @Update("UPDATE platform_inventory SET available_stock=available_stock-#{q}, activity_reserved_stock=activity_reserved_stock+#{q}, version=version+1 WHERE platform_product_id=#{id} AND available_stock>=#{q}") int reserveForActivity(@Param("id") long id,@Param("q") int q);
  @Update("UPDATE platform_inventory SET activity_reserved_stock=activity_reserved_stock-#{q}, order_locked_stock=order_locked_stock+#{q}, version=version+1 WHERE platform_product_id=#{id} AND activity_reserved_stock>=#{q}") int lockForOrder(@Param("id") long id,@Param("q") int q);

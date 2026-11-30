@@ -20,6 +20,8 @@ export interface ProductSummary {
 
 export interface ProductDetail extends ProductSummary {
   farmerId: number
+  farmerName?: string
+  ownerType?: 'FARMER' | 'PLATFORM'
   description: string
   status: ProductStatus
   reviewedBy?: number

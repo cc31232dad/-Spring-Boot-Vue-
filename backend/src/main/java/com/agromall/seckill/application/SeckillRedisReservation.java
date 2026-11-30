@@ -67,7 +67,15 @@ public class SeckillRedisReservation {
     }
 
     public void release(Long activityId, Long userId) {
-        compensate(activityId, userId);
+        redis.execute(new DefaultRedisScript<>("if redis.call('EXISTS',KEYS[1])==1 then return redis.call('INCR',KEYS[1]) end return 0",Long.class),
+                List.of(stockKey(activityId)));
+    }
+
+    public void restoreStock(Long activityId, int stock) {
+        redis.opsForValue().set(stockKey(activityId), Integer.toString(stock));
+    }
+    public void forgetFailedBuyer(Long activityId,Long userId) {
+        redis.opsForSet().remove(buyersKey(activityId),userId.toString());
     }
 
     public void closeActivity(Long activityId) {

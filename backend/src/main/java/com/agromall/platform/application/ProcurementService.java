@@ -4,156 +4,194 @@ import com.agromall.common.exception.BusinessException;
 import com.agromall.common.exception.ErrorCode;
 import com.agromall.platform.api.CreateProcurementRequest;
 import com.agromall.platform.api.ProcurementView;
+import com.agromall.platform.domain.PlatformInventory;
 import com.agromall.platform.domain.PlatformProcurement;
 import com.agromall.platform.domain.ProcurementStatus;
-import com.agromall.platform.infrastructure.PlatformProcurementMapper;
 import com.agromall.platform.infrastructure.PlatformInventoryMapper;
-import com.agromall.product.infrastructure.ProductMapper;
+import com.agromall.platform.infrastructure.PlatformProcurementMapper;
 import com.agromall.product.domain.Product;
+import com.agromall.product.infrastructure.ProductMapper;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
-import org.springframework.beans.factory.annotation.Autowired;
 
 @Service
 public class ProcurementService {
-
     private final PlatformProcurementMapper mapper;
     private final ProductMapper products;
     private final PlatformFundService funds;
     private final PlatformInventoryMapper inventory;
+    private final PlatformInventoryService inventoryService;
 
-    @Autowired
     public ProcurementService(PlatformProcurementMapper mapper, ProductMapper products, PlatformFundService funds,
-                              PlatformInventoryMapper inventory) {
+                              PlatformInventoryMapper inventory, PlatformInventoryService inventoryService) {
         this.mapper = mapper;
         this.products = products;
         this.funds = funds;
         this.inventory = inventory;
-    }
-
-    public ProcurementService(PlatformProcurementMapper mapper, ProductMapper products, PlatformFundService funds) {
-        this(mapper, products, funds, null);
+        this.inventoryService = inventoryService;
     }
 
     public List<ProcurementView> listAll() {
-        return mapper.selectAllOrderByNewest().stream()
-                .map(ProcurementView::from)
-                .toList();
+        return mapper.selectAllOrderByNewest().stream().map(ProcurementView::from).toList();
+    }
+
+    public List<ProcurementView> listForFarmer(long farmerId) {
+        return mapper.selectForFarmer(farmerId).stream().map(ProcurementView::from).toList();
     }
 
     @Transactional
     public ProcurementView create(long adminId, CreateProcurementRequest request) {
+        if (request.farmerId() == null || request.sourceProductId() == null || request.quantity() <= 0
+                || request.unitPrice() == null || request.unitPrice().signum() <= 0 || request.unitPrice().scale() > 2
+                || request.deliveryDeadline() == null || !request.deliveryDeadline().isAfter(LocalDateTime.now())) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR);
+        }
+        Product source = products.selectById(request.sourceProductId());
+        if (source == null) throw new BusinessException(ErrorCode.PRODUCT_NOT_FOUND);
+        if (!Objects.equals(request.farmerId(), source.getFarmerId()) || !"FARMER".equals(source.getOwnerType())) {
+            throw new BusinessException(ErrorCode.FORBIDDEN);
+        }
+        if (!"ON_SALE".equals(source.getStatus()) || !"NORMAL".equals(source.getSaleMode())) {
+            throw new BusinessException(ErrorCode.PRODUCT_UNAVAILABLE);
+        }
         PlatformProcurement procurement = new PlatformProcurement();
         procurement.setProcurementNo("PO-" + UUID.randomUUID());
         procurement.setFarmerId(request.farmerId());
         procurement.setSourceProductId(request.sourceProductId());
         procurement.setQuantity(request.quantity());
         procurement.setUnitPrice(request.unitPrice());
-        procurement.setTotalAmount(request.unitPrice().multiply(java.math.BigDecimal.valueOf(request.quantity())));
+        procurement.setTotalAmount(request.unitPrice().multiply(BigDecimal.valueOf(request.quantity())));
         procurement.setDeliveryDeadline(request.deliveryDeadline());
         procurement.setNote(request.note());
         procurement.setCreatedBy(adminId);
         procurement.setStatus(ProcurementStatus.PENDING_FARMER.name());
         mapper.insert(procurement);
-        return ProcurementView.from(procurement);
+        return detail(procurement.getId());
     }
 
     @Transactional
     public ProcurementView accept(long farmerId, long procurementId) {
-        PlatformProcurement procurement = loadForFarmer(procurementId, farmerId, ProcurementStatus.PENDING_FARMER);
-        if (products.deductFarmerStock(procurement.getSourceProductId(), farmerId, procurement.getQuantity()) != 1) {
+        PlatformProcurement p = loadForFarmer(procurementId, farmerId, ProcurementStatus.PENDING_FARMER);
+        if (products.deductFarmerStock(p.getSourceProductId(), farmerId, p.getQuantity()) != 1) {
             throw new BusinessException(ErrorCode.INSUFFICIENT_STOCK);
         }
-        funds.freeze(procurement.getTotalAmount());
-        updateStatus(procurement.getId(), ProcurementStatus.PENDING_FARMER, ProcurementStatus.ACCEPTED);
-        return ProcurementView.from(mapper.selectById(procurement.getId()));
+        funds.freeze(p.getTotalAmount(), p.getId(), farmerId);
+        updateStatus(p.getId(), ProcurementStatus.PENDING_FARMER, ProcurementStatus.ACCEPTED);
+        return detail(p.getId());
     }
 
     @Transactional
     public ProcurementView reject(long farmerId, long procurementId) {
-        PlatformProcurement procurement = loadForFarmer(procurementId, farmerId, ProcurementStatus.PENDING_FARMER);
-        updateStatus(procurement.getId(), ProcurementStatus.PENDING_FARMER, ProcurementStatus.REJECTED);
-        return ProcurementView.from(mapper.selectById(procurement.getId()));
+        loadForFarmer(procurementId, farmerId, ProcurementStatus.PENDING_FARMER);
+        updateStatus(procurementId, ProcurementStatus.PENDING_FARMER, ProcurementStatus.REJECTED);
+        return detail(procurementId);
     }
 
     @Transactional
     public ProcurementView ship(long farmerId, long procurementId) {
-        PlatformProcurement procurement = loadForFarmer(procurementId, farmerId, ProcurementStatus.ACCEPTED);
-        updateStatus(procurement.getId(), ProcurementStatus.ACCEPTED, ProcurementStatus.IN_TRANSIT);
-        return ProcurementView.from(mapper.selectById(procurement.getId()));
+        loadForFarmer(procurementId, farmerId, ProcurementStatus.ACCEPTED);
+        updateStatus(procurementId, ProcurementStatus.ACCEPTED, ProcurementStatus.IN_TRANSIT);
+        return detail(procurementId);
     }
 
     @Transactional
     public ProcurementView receive(long adminId, long procurementId) {
-        PlatformProcurement procurement = requireById(procurementId);
-        if (!ProcurementStatus.IN_TRANSIT.name().equals(procurement.getStatus())
-                || mapper.updateStatus(procurementId, ProcurementStatus.IN_TRANSIT.name(), ProcurementStatus.RECEIVED.name()) != 1) {
+        PlatformProcurement p = requireById(procurementId);
+        requireStatus(p, ProcurementStatus.IN_TRANSIT);
+        // Lock the source row so concurrent first receipts cannot create duplicate platform products.
+        Product source = products.selectByIdForUpdate(p.getSourceProductId());
+        if (source == null) throw new BusinessException(ErrorCode.PRODUCT_NOT_FOUND);
+        Product platformProduct = products.findPlatformProduct(1L, source.getId());
+        if (platformProduct == null) {
+            platformProduct = Product.createPlatformSeckill(source, 1L);
+            products.insert(platformProduct);
+            PlatformInventory row = new PlatformInventory();
+            row.setPlatformProductId(platformProduct.getId());
+            row.setAvailableStock(p.getQuantity());
+            row.setActivityReservedStock(0);
+            row.setOrderLockedStock(0);
+            row.setVersion(0L);
+            inventory.insert(row);
+        } else if (inventory.receive(platformProduct.getId(), p.getQuantity()) != 1) {
             throw new BusinessException(ErrorCode.PLATFORM_FUND_OPERATION_INVALID);
         }
-        procurement.setStatus(ProcurementStatus.RECEIVED.name());
-        if (inventory != null) {
-            var source = products.selectById(procurement.getSourceProductId());
-            if (source != null) {
-                Long platformProductId = procurement.getPlatformProductId();
-                if (platformProductId == null) {
-                    var platformProduct = Product.createPlatformSeckill(source, 1L);
-                    products.insert(platformProduct);
-                    platformProductId = platformProduct.getId();
-                    var row = new com.agromall.platform.domain.PlatformInventory();
-                    row.setPlatformProductId(platformProductId);
-                    row.setAvailableStock(procurement.getQuantity());
-                    row.setActivityReservedStock(0);
-                    row.setOrderLockedStock(0);
-                    row.setVersion(0L);
-                    inventory.insert(row);
-                    procurement.setPlatformProductId(platformProductId);
-                    mapper.updateById(procurement);
-                } else {
-                    inventory.receive(platformProductId, procurement.getQuantity());
-                }
-                funds.settle(procurement.getTotalAmount());
-            }
-        }
-        return ProcurementView.from(procurement);
+        p.setPlatformProductId(platformProduct.getId());
+        p.setStatus(ProcurementStatus.RECEIVED.name());
+        if (mapper.updateById(p) != 1) throw new BusinessException(ErrorCode.PLATFORM_FUND_OPERATION_INVALID);
+        funds.settle(p.getTotalAmount(), p.getId(), adminId);
+        inventoryService.recordLedger(platformProduct.getId(), "PROCUREMENT_RECEIVE", p.getQuantity(),
+                "PROCUREMENT", p.getId(), adminId);
+        return detail(procurementId);
     }
 
     @Transactional
     public ProcurementView cancel(long procurementId) {
-        PlatformProcurement procurement = requireById(procurementId);
-        if (ProcurementStatus.PENDING_FARMER.name().equals(procurement.getStatus())) {
-            updateStatus(procurement.getId(), ProcurementStatus.PENDING_FARMER, ProcurementStatus.CANCELLED);
-        } else if (ProcurementStatus.ACCEPTED.name().equals(procurement.getStatus())) {
-            products.restoreStock(procurement.getSourceProductId(), procurement.getQuantity());
-            funds.release(procurement.getTotalAmount());
-            updateStatus(procurement.getId(), ProcurementStatus.ACCEPTED, ProcurementStatus.CANCELLED);
-        } else {
-            throw new BusinessException(ErrorCode.PLATFORM_FUND_OPERATION_INVALID);
-        }
-        return ProcurementView.from(mapper.selectById(procurement.getId()));
+        return cancel(procurementId, null);
     }
 
-    private PlatformProcurement requireById(long procurementId) {
-        PlatformProcurement procurement = mapper.selectById(procurementId);
-        if (procurement == null) {
-            throw new BusinessException(ErrorCode.PLATFORM_FUND_OPERATION_INVALID);
-        }
-        return procurement;
+    @Transactional
+    public ProcurementView cancel(long procurementId, Long adminId) {
+        PlatformProcurement p = requireById(procurementId);
+        if (ProcurementStatus.PENDING_FARMER.name().equals(p.getStatus())) {
+            updateStatus(p.getId(), ProcurementStatus.PENDING_FARMER, ProcurementStatus.CANCELLED);
+        } else if (ProcurementStatus.ACCEPTED.name().equals(p.getStatus())) {
+            restore(p, adminId == null ? p.getCreatedBy() : adminId);
+            updateStatus(p.getId(), ProcurementStatus.ACCEPTED, ProcurementStatus.CANCELLED);
+        } else throw new BusinessException(ErrorCode.PLATFORM_FUND_OPERATION_INVALID);
+        return detail(procurementId);
     }
 
-    private PlatformProcurement loadForFarmer(long procurementId, long farmerId, ProcurementStatus expectedStatus) {
-        PlatformProcurement procurement = requireById(procurementId);
-        if (!procurement.getFarmerId().equals(farmerId) || !expectedStatus.name().equals(procurement.getStatus())) {
+    @Transactional
+    public ProcurementView rejectReceipt(long adminId, long procurementId, String reason) {
+        PlatformProcurement p = requireById(procurementId);
+        requireStatus(p, ProcurementStatus.IN_TRANSIT);
+        if (reason == null || reason.isBlank() || reason.length() > 255
+                || mapper.rejectReceipt(procurementId, reason.trim()) != 1) {
             throw new BusinessException(ErrorCode.PLATFORM_FUND_OPERATION_INVALID);
         }
-        return procurement;
+        return detail(procurementId);
     }
 
-    private void updateStatus(long procurementId, ProcurementStatus from, ProcurementStatus to) {
-        if (mapper.updateStatus(procurementId, from.name(), to.name()) != 1) {
+    @Transactional
+    public ProcurementView confirmReturn(long farmerId, long procurementId) {
+        PlatformProcurement p = loadForFarmer(procurementId, farmerId, ProcurementStatus.RETURNING);
+        restore(p, farmerId);
+        updateStatus(p.getId(), ProcurementStatus.RETURNING, ProcurementStatus.CANCELLED);
+        return detail(procurementId);
+    }
+
+    private void restore(PlatformProcurement p, Long operatorId) {
+        if (products.restoreStock(p.getSourceProductId(), p.getQuantity()) != 1) {
             throw new BusinessException(ErrorCode.PLATFORM_FUND_OPERATION_INVALID);
         }
+        funds.release(p.getTotalAmount(), p.getId(), operatorId);
+    }
+
+    private ProcurementView detail(long id) { return ProcurementView.from(mapper.selectDetail(id)); }
+
+    private PlatformProcurement requireById(long id) {
+        PlatformProcurement p = mapper.selectByIdForUpdate(id);
+        if (p == null) throw new BusinessException(ErrorCode.PLATFORM_FUND_OPERATION_INVALID);
+        return p;
+    }
+
+    private PlatformProcurement loadForFarmer(long id, long farmerId, ProcurementStatus status) {
+        PlatformProcurement p = requireById(id);
+        if (!Objects.equals(p.getFarmerId(), farmerId)) throw new BusinessException(ErrorCode.FORBIDDEN);
+        requireStatus(p, status);
+        return p;
+    }
+
+    private void requireStatus(PlatformProcurement p, ProcurementStatus status) {
+        if (!status.name().equals(p.getStatus())) throw new BusinessException(ErrorCode.PLATFORM_FUND_OPERATION_INVALID);
+    }
+
+    private void updateStatus(long id, ProcurementStatus from, ProcurementStatus to) {
+        if (mapper.updateStatus(id, from.name(), to.name()) != 1) throw new BusinessException(ErrorCode.PLATFORM_FUND_OPERATION_INVALID);
     }
 }

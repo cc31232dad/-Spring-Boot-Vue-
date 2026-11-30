@@ -148,6 +148,19 @@ class CartApiTest {
     }
 
     @Test
+    void platformSeckillProductCannotEnterOrdinaryCartEvenWithLegacyStock() throws Exception {
+        Product platform = Product.createPlatformSeckill(insertProduct("Source apples", 10), 1L);
+        platform.setStock(10);
+        productMapper.insert(platform);
+        mvc.perform(post("/api/cart/items")
+                        .header("Authorization", "Bearer " + firstUserToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"productId\":%d,\"quantity\":1}".formatted(platform.getId())))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value(1009));
+    }
+
+    @Test
     void userCannotAddQuantityGreaterThanStock() throws Exception {
         Product product = insertProduct("Limited apples", 10);
 

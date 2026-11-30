@@ -16,6 +16,7 @@ import com.agromall.product.domain.Product;
 import com.agromall.product.domain.ProductStatus;
 import com.agromall.product.infrastructure.ProductMapper;
 import com.agromall.platform.infrastructure.PlatformInventoryMapper;
+import com.agromall.seckill.application.SeckillService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -40,14 +41,16 @@ public class OrderService {
     private final OrderMapper orderMapper;
     private final OrderItemMapper orderItemMapper;
     private final PlatformInventoryMapper platformInventoryMapper;
+    private final SeckillService seckillService;
 
     public OrderService(CartService cartService, ProductMapper productMapper, OrderMapper orderMapper,
-                        OrderItemMapper orderItemMapper, PlatformInventoryMapper platformInventoryMapper) {
+                        OrderItemMapper orderItemMapper, PlatformInventoryMapper platformInventoryMapper, SeckillService seckillService) {
         this.cartService = cartService;
         this.productMapper = productMapper;
         this.orderMapper = orderMapper;
         this.orderItemMapper = orderItemMapper;
         this.platformInventoryMapper = platformInventoryMapper;
+        this.seckillService = seckillService;
     }
 
     @Transactional
@@ -59,7 +62,8 @@ public class OrderService {
         Map<Long, Product> products = productsById(cartItems);
         for (CartItem item : cartItems) {
             Product product = products.get(item.getProductId());
-            if (!ProductStatus.ON_SALE.name().equals(product.getStatus())) {
+            if (!ProductStatus.ON_SALE.name().equals(product.getStatus()) || "PLATFORM".equals(product.getOwnerType())
+                    || "SECKILL_ONLY".equals(product.getSaleMode()) || product.getFarmerId() == null) {
                 throw new BusinessException(ErrorCode.PRODUCT_UNAVAILABLE);
             }
             if (item.getQuantity() > product.getStock()) {
@@ -142,12 +146,17 @@ public class OrderService {
     @Transactional
     public OrderView shipPlatformOrder(Long orderId) {
         Order order = orderMapper.selectById(orderId);
-        if (order == null || !"PLATFORM".equals(order.getSellerType())
-                || orderMapper.markShippedIfPending(orderId) != 1) {
+        if (order == null || !"PLATFORM".equals(order.getSellerType())) {
             throw new BusinessException(ErrorCode.INVALID_ORDER_STATUS);
         }
-        for (OrderItem item : orderItems(orderId)) {
+        List<OrderItem> items=orderItems(orderId);
+        for (OrderItem item : items) platformInventoryMapper.lockByProductId(item.getProductId());
+        if (orderMapper.markShippedIfPending(orderId)!=1) throw new BusinessException(ErrorCode.INVALID_ORDER_STATUS);
+        for (OrderItem item : items) {
             if (platformInventoryMapper.ship(item.getProductId(), item.getQuantity()) != 1) {
+                throw new BusinessException(ErrorCode.INVALID_ORDER_STATUS);
+            }
+            if (platformInventoryMapper.recordLedger(item.getProductId(), "ORDER_SHIP", item.getQuantity(), "ORDER", orderId, null) != 1) {
                 throw new BusinessException(ErrorCode.INVALID_ORDER_STATUS);
             }
         }
@@ -158,18 +167,17 @@ public class OrderService {
     @Transactional
     public OrderView cancel(Long buyerId, Long orderId) {
         Order order = ownedOrder(buyerId, orderId);
-        if (orderMapper.markCancelledIfPending(orderId) != 1) {
+        if ("PLATFORM".equals(order.getSellerType())) {
+            seckillService.cancelOrder(orderId, buyerId);
+            order.setStatus(OrderStatus.CANCELLED.name());
+            return toView(order);
+        }
+        if (orderMapper.markCancelledIfPending(orderId) != 1 && orderMapper.markCancelledIfAwaitingPayment(orderId) != 1) {
             throw new BusinessException(ErrorCode.INVALID_ORDER_STATUS);
         }
         List<OrderItem> items = orderItems(order.getId());
         for (OrderItem item : items) {
-            if ("PLATFORM".equals(order.getSellerType())) {
-                if (platformInventoryMapper.restoreToAvailable(item.getProductId(), item.getQuantity()) != 1) {
-                    throw new BusinessException(ErrorCode.INVALID_ORDER_STATUS);
-                }
-            } else {
-                productMapper.restoreStock(item.getProductId(), item.getQuantity());
-            }
+            productMapper.restoreStock(item.getProductId(), item.getQuantity());
         }
         order.setStatus(OrderStatus.CANCELLED.name());
         return toView(order, items);
@@ -263,7 +271,7 @@ public class OrderService {
                 item.getQuantity(), item.getSubtotal())).toList();
         return new OrderView(order.getId(), order.getOrderNo(), order.getBuyerId(), order.getFarmerId(),
                 order.getStatus(), order.getOrderType(), order.getTotalAmount(), order.getReceiverName(), order.getReceiverPhone(),
-                order.getReceiverAddress(), views);
+                order.getReceiverAddress(), views, order.getSellerType(), order.getPlatformBusinessId());
     }
 
     private String nextOrderNo() {

@@ -5,6 +5,7 @@ import com.agromall.common.api.ApiResponse;
 import com.agromall.platform.application.PlatformInventoryService;
 import com.agromall.platform.application.ProcurementService;
 import com.agromall.platform.domain.PlatformInventory;
+import com.agromall.platform.domain.PlatformStockLedger;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
@@ -21,5 +22,11 @@ public class AdminPlatformInventoryController {
         return ApiResponse.ok(procurements.receive(p.userId(), id));
     }
     @GetMapping("/api/admin/platform/inventory")
-    public ApiResponse<List<PlatformInventory>> list() { return ApiResponse.ok(inventory.list()); }
+    public ApiResponse<List<PlatformInventoryView>> list() { return ApiResponse.ok(inventory.listViews()); }
+    @GetMapping("/api/admin/platform/inventory/{productId}/ledger")
+    public ApiResponse<List<PlatformStockLedger>> ledger(@PathVariable Long productId) {
+        return ApiResponse.ok(inventory.ledger(productId));
+    }
+    @GetMapping("/api/admin/platform/inventory/ledger")
+    public ApiResponse<List<PlatformStockLedger>> ledger() { return ApiResponse.ok(inventory.ledger()); }
 }

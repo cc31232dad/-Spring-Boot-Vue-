@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import * as api from '../api/seckill'
+import { errorMessage } from '../api/auth'
 
 export const useSeckillStore = defineStore('seckill', () => {
   const activities = ref<api.SeckillActivity[]>([])
@@ -13,7 +14,7 @@ export const useSeckillStore = defineStore('seckill', () => {
     try {
       activities.value = await api.listActivities()
     } catch (cause) {
-      error.value = cause instanceof Error ? cause.message : '秒杀活动暂时无法加载'
+      error.value = errorMessage(cause)
       throw cause
     } finally {
       loading.value = false
@@ -21,7 +22,9 @@ export const useSeckillStore = defineStore('seckill', () => {
   }
 
   async function rush(id: number, payload: api.SeckillRushPayload) {
-    return api.rush(id, payload)
+    const order = await api.rush(id, payload)
+    try { await loadActivities() } catch { /* The order is already created; the refresh error remains visible. */ }
+    return order
   }
 
   return { activities, loading, error, loadActivities, rush }

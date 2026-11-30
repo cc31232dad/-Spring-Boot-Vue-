@@ -22,6 +22,7 @@ public class SeckillActivity {
     private Long platformBusinessId;
     private BigDecimal seckillPrice;
     private Integer totalStock;
+    private Integer remainingStock;
     private Integer limitPerUser;
     private LocalDateTime startAt;
     private LocalDateTime endAt;
@@ -36,6 +37,7 @@ public class SeckillActivity {
         activity.farmerId = farmerId;
         activity.seckillPrice = price;
         activity.totalStock = stock;
+        activity.remainingStock = 0;
         activity.limitPerUser = limitPerUser;
         activity.startAt = startAt;
         activity.endAt = endAt;

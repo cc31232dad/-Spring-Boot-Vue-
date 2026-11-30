@@ -10,6 +10,7 @@ describe('seckill store', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
     vi.clearAllMocks()
+    vi.mocked(api.listActivities).mockResolvedValue([])
   })
 
   it('loads published activities', async () => {
@@ -31,5 +32,15 @@ describe('seckill store', () => {
     await store.rush(1, payload)
 
     expect(api.rush).toHaveBeenCalledWith(1, payload)
+  })
+
+  it('preserves a successful order when refreshing activities fails', async () => {
+    vi.mocked(api.rush).mockResolvedValue({ id: 9, status: 'PENDING_SHIPMENT' })
+    vi.mocked(api.listActivities).mockRejectedValue(new Error('活动刷新失败'))
+    const store = useSeckillStore()
+    const order = await store.rush(1, { receiverName: '李雷', receiverPhone: '13800000000', receiverAddress: '西安' })
+    expect(order).toEqual({ id: 9, status: 'PENDING_SHIPMENT' })
+    expect(store.error).toBe('活动刷新失败')
+    expect(store.loading).toBe(false)
   })
 })

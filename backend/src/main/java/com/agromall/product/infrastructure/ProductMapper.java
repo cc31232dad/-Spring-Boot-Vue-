@@ -9,6 +9,8 @@ import org.apache.ibatis.annotations.Select;
 
 @Mapper
 public interface ProductMapper extends BaseMapper<Product> {
+    @Select("SELECT * FROM product WHERE id=#{id} FOR UPDATE")
+    Product selectByIdForUpdate(@Param("id") Long id);
     @Select("SELECT * FROM product WHERE platform_business_id=#{businessId} AND source_product_id=#{sourceProductId} AND sale_mode='SECKILL_ONLY' LIMIT 1")
     Product findPlatformProduct(@Param("businessId") Long businessId, @Param("sourceProductId") Long sourceProductId);
     @Update("UPDATE product SET stock = stock - #{quantity} WHERE id = #{productId} AND status = 'ON_SALE' AND stock >= #{quantity}")

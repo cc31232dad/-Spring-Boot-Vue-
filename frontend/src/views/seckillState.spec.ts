@@ -7,4 +7,7 @@ describe('seckill activity state', () => {
     expect(activityState({ ...base }, new Date('2026-08-31T09:00:00'))).toBe('UPCOMING')
     expect(activityState({ ...base, totalStock: 0 }, new Date('2026-08-31T11:00:00'))).toBe('SOLD_OUT')
   })
+  it('uses remaining stock instead of initial activity allocation', () => {
+    expect(activityState({ ...base, remainingStock: 0 }, new Date('2026-08-31T11:00:00'))).toBe('SOLD_OUT')
+  })
 })

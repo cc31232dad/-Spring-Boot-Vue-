@@ -11,4 +11,13 @@ describe('Vite development proxy', () => {
       changeOrigin: true
     })
   })
+
+  it('forwards uploaded product images to the Spring Boot backend', () => {
+    const userConfig = config as UserConfig
+
+    expect(userConfig.server?.proxy?.['/uploads']).toMatchObject({
+      target: 'http://localhost:8080',
+      changeOrigin: true
+    })
+  })
 })
