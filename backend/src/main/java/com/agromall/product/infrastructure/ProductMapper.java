@@ -21,4 +21,7 @@ public interface ProductMapper extends BaseMapper<Product> {
 
     @Update("UPDATE product SET stock = stock - #{quantity} WHERE id = #{productId} AND farmer_id = #{farmerId} AND owner_type = 'FARMER' AND status = 'ON_SALE' AND stock >= #{quantity}")
     int deductFarmerStock(@Param("productId") Long productId, @Param("farmerId") Long farmerId, @Param("quantity") int quantity);
+
+    @Select("SELECT COALESCE(SUM(oi.quantity), 0) FROM order_items oi INNER JOIN orders o ON o.id = oi.order_id WHERE oi.product_id = #{productId} AND o.status IN ('PENDING_SHIPMENT', 'SHIPPED', 'COMPLETED')")
+    long selectSoldCount(@Param("productId") Long productId);
 }

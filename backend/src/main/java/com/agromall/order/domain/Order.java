@@ -25,9 +25,15 @@ public class Order {
     private String orderType;
     private String status;
     private BigDecimal totalAmount;
+    private LocalDateTime paidAt;
     private String receiverName;
     private String receiverPhone;
     private String receiverAddress;
+    private String carrier;
+    private String trackingNo;
+    private LocalDateTime shippedAt;
+    private LocalDateTime completedAt;
+    private LocalDateTime refundedAt;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
@@ -39,7 +45,7 @@ public class Order {
         order.farmerId = farmerId;
         order.sellerType = "FARMER";
         order.orderType = "NORMAL";
-        order.status = OrderStatus.PENDING_SHIPMENT.name();
+        order.status = OrderStatus.PENDING_PAYMENT.name();
         order.totalAmount = totalAmount;
         order.receiverName = receiverName;
         order.receiverPhone = receiverPhone;
@@ -58,6 +64,8 @@ public class Order {
     public static Order createPlatformSeckill(String orderNo, Long buyerId, BigDecimal totalAmount,
                                                String receiverName, String receiverPhone, String receiverAddress) {
         Order order = create(orderNo, buyerId, null, totalAmount, receiverName, receiverPhone, receiverAddress);
+        order.status = OrderStatus.PENDING_SHIPMENT.name();
+        order.paidAt = LocalDateTime.now();
         order.orderType = "SECKILL"; order.sellerType = "PLATFORM"; order.platformBusinessId = 1L;
         return order;
     }

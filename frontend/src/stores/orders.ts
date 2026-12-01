@@ -34,13 +34,18 @@ export const useOrderStore = defineStore('orders', () => {
     orders.value = await api.listFarmerOrders()
   }
 
-  async function ship(id: number) {
-    replaceOrder(await api.shipOrder(id))
+  async function ship(id: number, payload: { carrier: string; trackingNo: string }) {
+    replaceOrder(await api.shipOrder(id, payload))
   }
 
   async function loadAdminOrders() {
     orders.value = await api.listAdminOrders()
   }
 
-  return { orders, currentOrder, checkoutCart, loadMyOrders, cancel, complete, loadFarmerOrders, ship, loadAdminOrders }
+  function reset() {
+    orders.value = []
+    currentOrder.value = null
+  }
+
+  return { orders, currentOrder, checkoutCart, loadMyOrders, cancel, complete, loadFarmerOrders, ship, loadAdminOrders, reset }
 })

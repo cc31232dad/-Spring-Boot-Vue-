@@ -52,7 +52,7 @@ public class PaymentService {
 
     @Transactional
     public PaymentView callback(SandboxPaymentCallbackRequest request) {
-        PaymentRecord record = paymentMapper.selectByPaymentNo(request.paymentNo());
+        PaymentRecord record = paymentMapper.selectByPaymentNoForUpdate(request.paymentNo());
         if (record == null) throw new BusinessException(ErrorCode.PAYMENT_NOT_FOUND);
         if (!record.getOrderNo().equals(request.orderNo())) throw new BusinessException(ErrorCode.PAYMENT_NOT_FOUND);
         if (record.getAmount().compareTo(request.amount()) != 0) throw new BusinessException(ErrorCode.PAYMENT_AMOUNT_MISMATCH);
@@ -70,18 +70,21 @@ public class PaymentService {
         }
         if ("FAILURE".equalsIgnoreCase(request.result())) {
             paymentMapper.markFailed(record.getId(), now);
-            return view(paymentMapper.selectByPaymentNo(record.getPaymentNo()));
+            return view(paymentMapper.selectByPaymentNoForUpdate(record.getPaymentNo()));
         }
         if (!"SUCCESS".equalsIgnoreCase(request.result())) throw new BusinessException(ErrorCode.PAYMENT_INVALID_STATUS);
         if (orderMapper.markPendingShipmentIfAwaitingPayment(record.getOrderId()) != 1) {
             throw new BusinessException(ErrorCode.INVALID_ORDER_STATUS);
         }
-        paymentMapper.markPaid(record.getId(), now);
-        return view(paymentMapper.selectByPaymentNo(record.getPaymentNo()));
+        if (paymentMapper.markPaid(record.getId(), now) != 1) {
+            throw new BusinessException(ErrorCode.PAYMENT_INVALID_STATUS);
+        }
+        return view(paymentMapper.selectByPaymentNoForUpdate(record.getPaymentNo()));
     }
 
+    @Transactional
     public PaymentView simulate(Long buyerId, SandboxPaymentSimulationRequest request) {
-        PaymentRecord record = paymentMapper.selectByPaymentNo(request.paymentNo());
+        PaymentRecord record = paymentMapper.selectByPaymentNoForUpdate(request.paymentNo());
         if (record == null || !record.getBuyerId().equals(buyerId)) throw new BusinessException(ErrorCode.PAYMENT_NOT_FOUND);
         long timestamp = Instant.now().getEpochSecond();
         SandboxPaymentCallbackRequest callback = new SandboxPaymentCallbackRequest(record.getPaymentNo(), record.getOrderNo(),

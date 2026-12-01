@@ -1,0 +1,20 @@
+CREATE TABLE seckill_rush_requests (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    request_id VARCHAR(64) NOT NULL,
+    activity_id BIGINT NOT NULL,
+    buyer_id BIGINT NOT NULL,
+    receiver_name VARCHAR(100) NOT NULL,
+    receiver_phone VARCHAR(20) NOT NULL,
+    receiver_address VARCHAR(500) NOT NULL,
+    status VARCHAR(20) NOT NULL,
+    order_id BIGINT NULL,
+    failure_reason VARCHAR(255) NULL,
+    publish_attempts INT NOT NULL DEFAULT 0,
+    next_retry_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT uk_seckill_rush_request UNIQUE (request_id),
+    INDEX idx_seckill_rush_activity_buyer (activity_id, buyer_id, id),
+    INDEX idx_seckill_rush_publish (status, next_retry_at, id),
+    INDEX idx_seckill_rush_order (order_id)
+);

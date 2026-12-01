@@ -18,15 +18,15 @@ describe('order experience actions', () => {
     },
   )
 
-  it('explains that the payment entry cannot charge or update the order', () => {
+  it('explains that sandbox payment updates the order without real charging', () => {
     expect(getOrderExperienceNotice('PENDING_PAYMENT', 'payment')).toBe(
-      '支付功能尚未接入，当前不会扣款或改变订单状态。',
+      '沙箱支付只更新测试订单，不会产生真实扣款。',
     )
   })
 
-  it('explains that completed orders cannot submit reviews yet', () => {
+  it('explains that completed orders accept one review per order item', () => {
     expect(getOrderExperienceNotice('COMPLETED', 'review')).toBe(
-      '评价功能正在建设中，暂时无法提交评价。',
+      '可对当前订单中的商品提交评价，每个订单商品项限评价一次。',
     )
   })
 

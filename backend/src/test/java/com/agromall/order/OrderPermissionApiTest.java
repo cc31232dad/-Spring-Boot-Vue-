@@ -93,7 +93,8 @@ class OrderPermissionApiTest {
     void secondFarmerCannotShipAnotherFarmersOrder() throws Exception {
         Order order = insertOrder(shopperOne, farmerOne);
 
-        mvc.perform(patch("/api/farmer/orders/{id}/ship", order.getId()).header("Authorization", bearer(farmerTwoToken)))
+        mvc.perform(patch("/api/farmer/orders/{id}/ship", order.getId()).header("Authorization", bearer(farmerTwoToken))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"carrier\":\"顺丰速运\",\"trackingNo\":\"SF123456\"}"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value(1011));
     }
@@ -102,7 +103,8 @@ class OrderPermissionApiTest {
     void assignedFarmerCanShipPendingShipmentOrder() throws Exception {
         Order order = insertOrder(shopperOne, farmerOne);
 
-        mvc.perform(patch("/api/farmer/orders/{id}/ship", order.getId()).header("Authorization", bearer(farmerOneToken)))
+        mvc.perform(patch("/api/farmer/orders/{id}/ship", order.getId()).header("Authorization", bearer(farmerOneToken))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"carrier\":\"顺丰速运\",\"trackingNo\":\"SF123456\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.status").value("SHIPPED"));
     }
@@ -150,6 +152,7 @@ class OrderPermissionApiTest {
     private Order insertOrder(User buyer, User farmer) {
         Order order = Order.create("PERM" + System.nanoTime(), buyer.getId(), farmer.getId(),
                 new BigDecimal("12.50"), "Li Lei", "13800000000", "Xi'an");
+        order.setStatus("PENDING_SHIPMENT");
         orderMapper.insert(order);
         return order;
     }

@@ -9,7 +9,7 @@ import { useConfirmation } from '../../components/confirmation'
 const confirmation = useConfirmation()
 const route = useRoute(); const router = useRouter(); const orders = ref<Order[]>([]); const loading = ref(false); const error = ref(''); const busyIds = ref(new Set<number>())
 const tabs = [['', '全部'], ['wait', '待付款'], ['ship', '待收货'], ['done', '已完成']]
-const statusLabel = (s: string) => ({ PENDING_PAYMENT: '待付款', PENDING_SHIPMENT: '待发货', SHIPPED: '待收货', COMPLETED: '已完成', CANCELLED: '已取消' } as Record<string, string>)[s] || s
+const statusLabel = (s: string) => ({ PENDING_PAYMENT: '待付款', PENDING_SHIPMENT: '待发货', SHIPPED: '待收货', COMPLETED: '已完成', CANCELLED: '已取消', REFUNDED: '已退款' } as Record<string, string>)[s] || s
 async function load() { loading.value = true; error.value = ''; try { orders.value = await api.listOrders(String(route.query.status || '')) } catch { error.value = '订单加载失败，请稍后重试。' } finally { loading.value = false } }
 function select(status: string) { router.push({ name: 'user-orders', query: status ? { status } : undefined }) }
 async function update(id: number, operation: () => Promise<unknown>, prompt: string, success: string) { if (busyIds.value.has(id) || !await confirmation.request(prompt)) return; busyIds.value = new Set(busyIds.value).add(id); error.value = ''; try { await operation(); await load() } catch { error.value = success + '失败，请稍后重试。' } finally { const next = new Set(busyIds.value); next.delete(id); busyIds.value = next } }

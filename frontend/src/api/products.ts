@@ -16,6 +16,7 @@ export interface ProductSummary {
   stock: number
   originPlace: string
   imageUrl: string
+  salesCount?: number
 }
 
 export interface ProductDetail extends ProductSummary {

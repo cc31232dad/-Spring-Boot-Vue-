@@ -1,6 +1,6 @@
 import http from './http'
 
-export type OrderStatus = 'PENDING_PAYMENT' | 'PENDING_SHIPMENT' | 'SHIPPED' | 'COMPLETED' | 'CANCELLED'
+export type OrderStatus = 'PENDING_PAYMENT' | 'PENDING_SHIPMENT' | 'SHIPPED' | 'COMPLETED' | 'CANCELLED' | 'REFUNDED'
 
 export interface CheckoutPayload {
   cartItemIds: number[]
@@ -33,6 +33,12 @@ export interface Order {
   receiverName: string
   receiverPhone: string
   receiverAddress: string
+  carrier?: string
+  trackingNo?: string
+  shippedAt?: string
+  paidAt?: string
+  completedAt?: string
+  refundedAt?: string
   items: OrderItem[]
 }
 
@@ -66,8 +72,8 @@ export async function listFarmerOrders(): Promise<Order[]> {
   return data.data as Order[]
 }
 
-export async function shipOrder(id: number): Promise<Order> {
-  const { data } = await http.patch(`/farmer/orders/${id}/ship`)
+export async function shipOrder(id: number, payload: { carrier: string; trackingNo: string }): Promise<Order> {
+  const { data } = await http.patch(`/farmer/orders/${id}/ship`, payload)
   return data.data as Order
 }
 

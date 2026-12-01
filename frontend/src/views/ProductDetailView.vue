@@ -5,6 +5,7 @@ import { getProduct, type ProductDetail } from '../api/products'
 import { useAuthStore } from '../stores/auth'
 import { useCartStore } from '../stores/cart'
 import { useUserCenterStore } from '../stores/userCenter'
+import { listProductReviews, type ProductReview } from '../api/reviews'
 
 const route = useRoute()
 const router = useRouter()
@@ -18,6 +19,7 @@ const addError = ref('')
 const isAdding = ref(false)
 const isFavoriteBusy = ref(false)
 const isFavorite = ref(false)
+const reviews = ref<ProductReview[]>([])
 
 function normalizedQuantity() {
   if (!product.value) return null
@@ -41,6 +43,7 @@ function normalizedQuantity() {
 onMounted(async () => {
   try {
     product.value = await getProduct(Number(route.params.id))
+    reviews.value = await listProductReviews(product.value.id)
     if (auth.isLoggedIn) {
       await userStore.loadFavorites()
       isFavorite.value = userStore.favorites.some((item) => item.productId === product.value?.id)
@@ -101,7 +104,7 @@ async function addToCart() {
         <p class="eyebrow">产地直供 · {{ product.categoryName }}</p>
         <h1>{{ product.name }}</h1>
         <p class="price">￥{{ product.price }}</p>
-        <p class="product-meta">{{ product.categoryName }} · {{ product.originPlace }} · 库存 {{ product.stock }}</p>
+        <p class="product-meta">{{ product.categoryName }} · {{ product.originPlace }} · 库存 {{ product.stock }} · 已售 {{ product.salesCount ?? 0 }}</p>
         <div class="description-block">
           <span>商品说明</span>
           <p>{{ product.description }}</p>
@@ -119,6 +122,11 @@ async function addToCart() {
         <p v-if="addError" class="form-error" role="alert">{{ addError }}</p>
       </div>
     </article>
+    <section v-if="product" class="product-reviews">
+      <h2>买家评价（{{ reviews.length }}）</h2>
+      <p v-if="!reviews.length">暂无评价，完成订单后可以发表第一条评价。</p>
+      <article v-for="review in reviews" :key="review.id"><strong>{{ review.buyerName }} · {{ review.rating }} 分</strong><p>{{ review.content }}</p><small>{{ new Date(review.createdAt).toLocaleString() }}</small></article>
+    </section>
   </main>
 </template>
 
@@ -136,5 +144,9 @@ async function addToCart() {
 .description-block { margin-top: 32px; padding-top: 18px; border-top: 1px solid var(--input-border); }
 .description-block span { color: var(--leaf-green); font-size: .8rem; font-weight: 800; letter-spacing: .1em; }
 .description-block p { margin: 10px 0 0; color: var(--muted-ink); line-height: 1.8; white-space: pre-line; }
+.product-reviews { margin-top: 28px; padding: 24px; border-radius: 20px; background: var(--card-white); }
+.product-reviews article { padding: 16px 0; border-bottom: 1px solid var(--input-border); }
+.product-reviews article p { margin: 8px 0; white-space: pre-line; }
+.product-reviews small { color: var(--muted-ink); }
 @media (max-width: 720px) { .product-detail { grid-template-columns: 1fr; } .product-image-wrap { min-height: 260px; } }
 </style>

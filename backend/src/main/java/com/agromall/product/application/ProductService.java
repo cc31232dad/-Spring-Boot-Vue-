@@ -59,7 +59,7 @@ public class ProductService {
         return productMapper.selectList(wrapper).stream()
                 .map(product -> new ProductSummaryView(product.getId(), product.getCategoryId(),
                         categoryNames.get(product.getCategoryId()), product.getName(), product.getPrice(),
-                        product.getStock(), product.getOriginPlace(), product.getImageUrl()))
+                        product.getStock(), product.getOriginPlace(), product.getImageUrl(), productMapper.selectSoldCount(product.getId())))
                 .toList();
     }
 
@@ -175,7 +175,7 @@ public class ProductService {
         String categoryName = categoryNames().get(product.getCategoryId());
         return new ProductDetailView(product.getId(), product.getCategoryId(), categoryName, product.getFarmerId(),
                 product.getName(), product.getDescription(), product.getPrice(), product.getStock(),
-                product.getOriginPlace(), product.getImageUrl(), product.getStatus());
+                product.getOriginPlace(), product.getImageUrl(), product.getStatus(), productMapper.selectSoldCount(product.getId()));
     }
 
     private ProductReviewView toReviewView(Product product) {

@@ -1,5 +1,8 @@
 package com.agromall.auth.security;
 
+import com.agromall.user.domain.User;
+import com.agromall.user.infrastructure.RoleMapper;
+import com.agromall.user.infrastructure.UserMapper;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -18,9 +21,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private static final String BEARER_PREFIX = "Bearer ";
 
     private final JwtService jwtService;
+    private final UserMapper userMapper;
+    private final RoleMapper roleMapper;
 
-    public JwtAuthenticationFilter(JwtService jwtService) {
+    public JwtAuthenticationFilter(JwtService jwtService, UserMapper userMapper, RoleMapper roleMapper) {
         this.jwtService = jwtService;
+        this.userMapper = userMapper;
+        this.roleMapper = roleMapper;
     }
 
     @Override
@@ -39,10 +46,19 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private void authenticate(String token) {
         try {
             JwtService.JwtPrincipal principal = jwtService.parse(token);
+            User user = userMapper.selectById(principal.userId());
+            int currentVersion = user == null || user.getVersion() == null ? 0 : user.getVersion();
+            if (user == null || !Boolean.TRUE.equals(user.getEnabled()) || currentVersion != principal.tokenVersion()) {
+                SecurityContextHolder.clearContext();
+                return;
+            }
+            var currentRoles = roleMapper.selectCodesByUserId(user.getId());
+            var currentPrincipal = new JwtService.JwtPrincipal(
+                    principal.userId(), principal.username(), currentRoles, principal.tokenVersion());
             UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
-                    principal,
+                    currentPrincipal,
                     null,
-                    principal.roles().stream()
+                    currentRoles.stream()
                             .map(role -> new SimpleGrantedAuthority("ROLE_" + role))
                             .toList()
             );

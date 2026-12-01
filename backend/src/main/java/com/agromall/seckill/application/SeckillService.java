@@ -172,7 +172,8 @@ public class SeckillService {
                     item.getOriginPlace(),item.getUnitPrice(),item.getQuantity(),item.getSubtotal());
             return new OrderView(order.getId(),order.getOrderNo(),buyer,null,order.getStatus(),order.getOrderType(),
                     order.getTotalAmount(),order.getReceiverName(),order.getReceiverPhone(),order.getReceiverAddress(),
-                    List.of(view),order.getSellerType(),order.getPlatformBusinessId());
+                    List.of(view),order.getSellerType(),order.getPlatformBusinessId(),order.getCarrier(),order.getTrackingNo(),
+                    order.getShippedAt(),order.getPaidAt(),order.getCompletedAt(),order.getRefundedAt());
         } catch (RuntimeException exception) {
             if (!TransactionSynchronizationManager.isSynchronizationActive()) reservation.compensate(id,buyer);
             throw new BusinessException(ErrorCode.SECKILL_ORDER_FAILED);
@@ -208,8 +209,8 @@ public class SeckillService {
         if (running) {
             require(inventory.restoreToActivity(activity.getProductId(),q));
             require(activityMapper.restoreRemaining(activity.getId(),q));
-            beforeCommit(() -> reservation.restoreStock(activity.getId(),activity.getRemainingStock()+q),
-                    () -> reconcileRedis(activity.getId(),null));
+            beforeCommit(() -> reservation.releaseOrRestore(activity.getId(),activity.getRemainingStock()+q),
+                    () -> reservation.undoCancellationRelease(activity.getId(),q));
         } else require(inventory.restoreToAvailable(activity.getProductId(),q));
         ledger(activity.getProductId(),running?"ORDER_CANCEL_ACTIVITY":"ORDER_CANCEL_AVAILABLE",q,"ORDER",orderId,buyer);
     }

@@ -16,5 +16,11 @@ spring:
     host: ${AGROMALL_REDIS_HOST}
     port: ${AGROMALL_REDIS_PORT}
     password: ${AGROMALL_REDIS_PASSWORD}
+  rabbitmq:
+    host: ${AGROMALL_RABBITMQ_HOST}
+    port: ${AGROMALL_RABBITMQ_PORT:5672}
+    username: ${AGROMALL_RABBITMQ_USERNAME}
+    password: ${AGROMALL_RABBITMQ_PASSWORD}
+    virtual-host: ${AGROMALL_RABBITMQ_VHOST}
 agromall.jwt:
   secret: ${AGROMALL_JWT_SECRET}

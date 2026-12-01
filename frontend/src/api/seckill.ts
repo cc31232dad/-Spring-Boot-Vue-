@@ -34,9 +34,24 @@ export async function listAdminActivities(): Promise<SeckillActivity[]> {
   return data.data as SeckillActivity[]
 }
 
-export async function rush(id: number, payload: SeckillRushPayload) {
+export type SeckillRushStatus = 'PENDING' | 'QUEUED' | 'SUCCESS' | 'FAILED'
+
+export interface SeckillRushResult {
+  requestId: string | null
+  status: SeckillRushStatus
+  orderId: number | null
+  orderNo: string | null
+  failureReason: string | null
+}
+
+export async function rush(id: number, payload: SeckillRushPayload): Promise<SeckillRushResult> {
   const { data } = await http.post(`/seckill/${id}/rush`, payload)
-  return data.data
+  return data.data as SeckillRushResult
+}
+
+export async function getRushResult(requestId: string): Promise<SeckillRushResult> {
+  const { data } = await http.get(`/seckill/requests/${requestId}`)
+  return data.data as SeckillRushResult
 }
 
 export async function cancel(id: number) {

@@ -43,7 +43,7 @@ class PaymentServiceTest {
         OrderMapper orders = mock(OrderMapper.class);
         PaymentSignature signature = mock(PaymentSignature.class);
         PaymentRecord record = PaymentRecord.pending(9L, "ORD-9", 3L, new BigDecimal("12.50"), "PAY-1", LocalDateTime.now().plusMinutes(5));
-        when(payments.selectByPaymentNo("PAY-1")).thenReturn(record);
+        when(payments.selectByPaymentNoForUpdate("PAY-1")).thenReturn(record);
         when(signature.verify(any(), any(), any(), any(), anyLong(), any(), anyLong())).thenReturn(false);
         var request = new SandboxPaymentCallbackRequest("PAY-1", "ORD-9", new BigDecimal("12.50"), "SUCCESS", 1L, "bad");
 
@@ -61,15 +61,33 @@ class PaymentServiceTest {
         PaymentRecord pending = PaymentRecord.pending(9L, "ORD-9", 3L, new BigDecimal("12.50"), "PAY-1", LocalDateTime.now().plusMinutes(5));
         PaymentRecord paid = PaymentRecord.pending(9L, "ORD-9", 3L, new BigDecimal("12.50"), "PAY-1", LocalDateTime.now().plusMinutes(5));
         paid.setStatus("PAID");
-        when(payments.selectByPaymentNo("PAY-1")).thenReturn(pending, paid);
+        when(payments.selectByPaymentNoForUpdate("PAY-1")).thenReturn(pending, paid);
         when(signature.verify(any(), any(), any(), any(), anyLong(), any(), anyLong())).thenReturn(true);
         when(orders.markPendingShipmentIfAwaitingPayment(9L)).thenReturn(1);
+        when(payments.markPaid(eq(pending.getId()), any())).thenReturn(1);
         var request = new SandboxPaymentCallbackRequest("PAY-1", "ORD-9", new BigDecimal("12.50"), "SUCCESS", 1L, "ok");
 
         var result = new PaymentService(payments, orders, signature).callback(request);
 
         assertThat(result.status()).isEqualTo("PAID");
         verify(payments).markPaid(eq(pending.getId()), any());
+    }
+
+    @Test
+    void rejectsPaymentWhenConditionalPaidUpdateDoesNotOccur() {
+        PaymentMapper payments = mock(PaymentMapper.class);
+        OrderMapper orders = mock(OrderMapper.class);
+        PaymentSignature signature = mock(PaymentSignature.class);
+        PaymentRecord pending = PaymentRecord.pending(9L, "ORD-9", 3L, new BigDecimal("12.50"), "PAY-1", LocalDateTime.now().plusMinutes(5));
+        when(payments.selectByPaymentNoForUpdate("PAY-1")).thenReturn(pending);
+        when(signature.verify(any(), any(), any(), any(), anyLong(), any(), anyLong())).thenReturn(true);
+        when(orders.markPendingShipmentIfAwaitingPayment(9L)).thenReturn(1);
+        when(payments.markPaid(eq(pending.getId()), any())).thenReturn(0);
+        var request = new SandboxPaymentCallbackRequest("PAY-1", "ORD-9", new BigDecimal("12.50"), "SUCCESS", 1L, "ok");
+
+        assertThatThrownBy(() -> new PaymentService(payments, orders, signature).callback(request))
+                .isInstanceOf(BusinessException.class)
+                .hasMessage("Payment status is invalid");
     }
 
     private Order pendingOrder(Long id, Long buyerId) {

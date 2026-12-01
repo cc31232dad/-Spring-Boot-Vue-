@@ -57,6 +57,23 @@ class GlobalExceptionHandlerTest {
                 .andExpect(jsonPath("$.stackTrace").doesNotExist());
     }
 
+    @Test
+    void mapsPaymentErrorsToTheirActualHttpSemantics() throws Exception {
+        mvc.perform(get("/test-payment-expired"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value(1033));
+    }
+
+    @Test
+    void mapsMissingEndpointsAndWrongMethodsWithoutInternalErrors() throws Exception {
+        mvc.perform(get("/missing-endpoint"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value(1042));
+        mvc.perform(post("/test-error"))
+                .andExpect(status().isMethodNotAllowed())
+                .andExpect(jsonPath("$.code").value(1043));
+    }
+
     @RestController
     static class TestController {
 
@@ -67,6 +84,11 @@ class GlobalExceptionHandlerTest {
 
         @PostMapping("/test-validation")
         void validate(@Valid @RequestBody Request request) {
+        }
+
+        @GetMapping("/test-payment-expired")
+        void paymentExpired() {
+            throw new BusinessException(ErrorCode.PAYMENT_EXPIRED);
         }
 
         @GetMapping("/test-unknown")

@@ -35,5 +35,10 @@ export const useCartStore = defineStore('cart', () => {
     totalAmount.value = 0
   }
 
-  return { items, totalAmount, loadCart, addItem, updateQuantity, removeItem, clear }
+  function reset() {
+    items.value = []
+    totalAmount.value = 0
+  }
+
+  return { items, totalAmount, loadCart, addItem, updateQuantity, removeItem, clear, reset }
 })

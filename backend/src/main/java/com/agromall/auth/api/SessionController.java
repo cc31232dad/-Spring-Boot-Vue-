@@ -28,6 +28,6 @@ public class SessionController {
 
     @GetMapping("/me")
     public ApiResponse<UserSessionView> me(@AuthenticationPrincipal JwtService.JwtPrincipal principal) {
-        return ApiResponse.ok(new UserSessionView(principal.userId(), principal.username(), principal.roles()));
+        return ApiResponse.ok(authService.session(principal.userId()));
     }
 }

@@ -1,6 +1,6 @@
 package com.agromall.payment.application;
 
-import com.agromall.order.infrastructure.OrderMapper;
+import com.agromall.order.application.OrderService;
 import com.agromall.payment.domain.PaymentRecord;
 import com.agromall.payment.infrastructure.PaymentMapper;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -12,11 +12,11 @@ import java.time.LocalDateTime;
 @Component
 public class PaymentExpiryJob {
     private final PaymentMapper paymentMapper;
-    private final OrderMapper orderMapper;
+    private final OrderService orderService;
 
-    public PaymentExpiryJob(PaymentMapper paymentMapper, OrderMapper orderMapper) {
+    public PaymentExpiryJob(PaymentMapper paymentMapper, OrderService orderService) {
         this.paymentMapper = paymentMapper;
-        this.orderMapper = orderMapper;
+        this.orderService = orderService;
     }
 
     @Scheduled(fixedDelayString = "${agromall.payment.expiry-scan-ms:60000}")
@@ -25,7 +25,7 @@ public class PaymentExpiryJob {
         LocalDateTime now = LocalDateTime.now();
         for (PaymentRecord record : paymentMapper.selectExpired(now)) {
             if (paymentMapper.markClosed(record.getId(), now) == 1) {
-                orderMapper.markCancelledIfAwaitingPayment(record.getOrderId());
+                orderService.cancelExpiredPaymentOrder(record.getOrderId());
             }
         }
     }

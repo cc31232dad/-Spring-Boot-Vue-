@@ -28,6 +28,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.test.web.servlet.MockMvc;
 import com.agromall.auth.security.JwtService;
 import com.agromall.user.domain.User;
+import com.agromall.user.infrastructure.UserMapper;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 import org.springframework.core.io.ClassPathResource;
@@ -57,6 +58,7 @@ class SeckillLifecycleIntegrationTest {
     @Autowired PlatformTransactionManager transactionManager;
     @Autowired MockMvc mvc;
     @Autowired JwtService jwt;
+    @Autowired UserMapper userMapper;
     @MockitoSpyBean SeckillRedisReservation reservation;
     Product product;
     List<Long> ids=new ArrayList<>();
@@ -182,6 +184,45 @@ class SeckillLifecycleIntegrationTest {
         assertThat(remaining(activity.getId())).isEqualTo(4); assertThat(redisStock(activity.getId())).isEqualTo(4);
         assertThat(inventory.findByProductId(product.getId()).getOrderLockedStock()).isEqualTo(1);
     }
+    @Test void multipleBuyersConcurrentRushAllowsFiveUniqueBuyersAndNeverOversells() throws Exception {
+        var activity=running();
+        int buyerCount=12;
+        var latch=new CountDownLatch(1);
+        List<Long> successfulBuyers=new ArrayList<>();
+        try(var pool=Executors.newFixedThreadPool(buyerCount)) {
+            var tasks=new ArrayList<Future<Long>>();
+            for(long buyer=200;buyer<200+buyerCount;buyer++) {
+                long buyerId=buyer;
+                tasks.add(pool.submit(() -> {
+                    latch.await();
+                    try {
+                        service.rush(activity.getId(),buyerId,request);
+                        return buyerId;
+                    } catch (BusinessException exception) {
+                        return null;
+                    }
+                }));
+            }
+            latch.countDown();
+            for(var task:tasks) {
+                Long buyer=task.get(30,TimeUnit.SECONDS);
+                if(buyer!=null) successfulBuyers.add(buyer);
+            }
+        }
+        assertThat(successfulBuyers).hasSize(5).doesNotHaveDuplicates();
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM seckill_orders WHERE activity_id=?",Integer.class,activity.getId())).isEqualTo(5);
+        assertThat(jdbc.queryForObject("SELECT COUNT(DISTINCT buyer_id) FROM seckill_orders WHERE activity_id=?",Integer.class,activity.getId())).isEqualTo(5);
+        assertThat(remaining(activity.getId())).isZero();
+        assertThat(redisStock(activity.getId())).isZero();
+        assertThat(redis.opsForSet().size(reservation.buyersKey(activity.getId()))).isEqualTo(5);
+        var stock=inventory.findByProductId(product.getId());
+        assertThat(stock.getAvailableStock()).isEqualTo(5);
+        assertThat(stock.getActivityReservedStock()).isZero();
+        assertThat(stock.getOrderLockedStock()).isEqualTo(5);
+        System.out.printf("MULTI_BUYER_SECKILL buyers=%d success=%d failed=%d orders=5 remaining=0 locked=5%n",
+                buyerCount,successfulBuyers.size(),buyerCount-successfulBuyers.size());
+    }
+
     @Test void rushCompetingWithEndCannotLeaveActivityInventory() throws Exception {
         var activity=running();
         race(() -> service.rush(activity.getId(),108L,request), () -> service.end(activity.getId()));
@@ -207,7 +248,7 @@ class SeckillLifecycleIntegrationTest {
     @Test void failedCancellationRedisUpdateRollsBackOrderAndStock() {
         var activity=running(); var order=service.rush(activity.getId(),111L,request);
         doAnswer(call -> { call.callRealMethod(); throw new IllegalStateException("release response lost"); })
-                .when(reservation).restoreStock(activity.getId(),5);
+                .when(reservation).releaseOrRestore(activity.getId(),5);
         assertThatThrownBy(() -> orders.cancel(111L,order.id())).isInstanceOf(IllegalStateException.class);
         assertThat(orders.getMyOrder(111L,order.id()).status()).isEqualTo("PENDING_SHIPMENT");
         assertThat(remaining(activity.getId())).isEqualTo(4); assertThat(redisStock(activity.getId())).isEqualTo(4);
@@ -263,18 +304,27 @@ class SeckillLifecycleIntegrationTest {
         mvc.perform(post("/api/seckill/{id}/rush",activity.getId()).contentType("application/json")
                 .content("{\"receiverName\":\"买家\",\"receiverPhone\":\"13800000000\",\"receiverAddress\":\"地址\"}"))
                 .andExpect(status().isUnauthorized());
-        var actor=User.create("unit-role","hash","13800000000"); actor.setId(140L);
-        for (String role:List.of("ADMIN","FARMER")) {
-            mvc.perform(post("/api/seckill/{id}/rush",activity.getId()).header("Authorization","Bearer "+jwt.issue(actor,Set.of(role)))
-                    .contentType("application/json").content("{\"receiverName\":\"买家\",\"receiverPhone\":\"13800000000\",\"receiverAddress\":\"地址\"}"))
+        var actor=User.create("unit-role","hash","13800000000");
+        userMapper.insert(actor);
+        try {
+            for (String role:List.of("ADMIN","FARMER")) {
+                jdbc.update("DELETE FROM user_roles WHERE user_id = ?", actor.getId());
+                jdbc.update("INSERT INTO user_roles(user_id, role_id) SELECT ?, id FROM roles WHERE code = ?", actor.getId(), role);
+                mvc.perform(post("/api/seckill/{id}/rush",activity.getId()).header("Authorization","Bearer "+jwt.issue(actor,Set.of(role)))
+                        .contentType("application/json").content("{\"receiverName\":\"买家\",\"receiverPhone\":\"13800000000\",\"receiverAddress\":\"地址\"}"))
+                        .andExpect(status().isForbidden());
+                jdbc.update("INSERT INTO user_roles(user_id, role_id) SELECT ?, id FROM roles WHERE code = 'USER'", actor.getId());
+                mvc.perform(post("/api/seckill/{id}/rush",activity.getId()).header("Authorization","Bearer "+jwt.issue(actor,Set.of("USER",role)))
+                        .contentType("application/json").content("{\"receiverName\":\"买家\",\"receiverPhone\":\"13800000000\",\"receiverAddress\":\"地址\"}"))
+                        .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value(1014));
+            }
+            mvc.perform(patch("/api/admin/seckill/{id}/cancel",activity.getId())
+                    .header("Authorization","Bearer "+jwt.issue(actor,Set.of("USER"))))
                     .andExpect(status().isForbidden());
-            mvc.perform(post("/api/seckill/{id}/rush",activity.getId()).header("Authorization","Bearer "+jwt.issue(actor,Set.of("USER",role)))
-                    .contentType("application/json").content("{\"receiverName\":\"买家\",\"receiverPhone\":\"13800000000\",\"receiverAddress\":\"地址\"}"))
-                    .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value(1014));
+        } finally {
+            jdbc.update("DELETE FROM user_roles WHERE user_id = ?", actor.getId());
+            userMapper.deleteById(actor.getId());
         }
-        mvc.perform(patch("/api/admin/seckill/{id}/cancel",activity.getId())
-                .header("Authorization","Bearer "+jwt.issue(actor,Set.of("USER"))))
-                .andExpect(status().isForbidden());
     }
     List<Boolean> race(Runnable one,Runnable two) throws Exception {
         var latch=new CountDownLatch(1);

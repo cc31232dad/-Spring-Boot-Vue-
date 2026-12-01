@@ -1,0 +1,41 @@
+agromall:
+  environment: test
+  jwt:
+    secret: ${AGROMALL_JWT_SECRET:test-jwt-secret-123456-abcdef-32bytes}
+  payment:
+    sandbox-secret: ${AGROMALL_SANDBOX_PAYMENT_SECRET:test-sandbox-secret}
+  redis:
+    key-prefix: "${AGROMALL_TEST_REDIS_KEY_PREFIX:agromall:new:test:}"
+  upload:
+    product-dir: uploads/test-products
+  seckill:
+    publisher-enabled: false
+spring:
+  rabbitmq:
+    host: ${AGROMALL_RABBITMQ_HOST:localhost}
+    port: ${AGROMALL_RABBITMQ_PORT:5672}
+    username: ${AGROMALL_RABBITMQ_USERNAME:agromall}
+    password: ${AGROMALL_RABBITMQ_PASSWORD}
+    virtual-host: agromall_test
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    template:
+      mandatory: true
+    listener:
+      simple:
+        auto-startup: false
+        default-requeue-rejected: false
+        retry:
+          enabled: true
+          initial-interval: 200ms
+          multiplier: 2
+          max-attempts: 5
+          max-interval: 2s
+  datasource:
+    url: ${AGROMALL_TEST_DB_URL:jdbc:mysql://localhost:3306/agromall_new_test?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai}
+    username: ${AGROMALL_TEST_DB_USERNAME:${AGROMALL_DB_USERNAME:agromall}}
+    password: ${AGROMALL_TEST_DB_PASSWORD:${AGROMALL_DB_PASSWORD}}
+  data.redis:
+    host: ${AGROMALL_TEST_REDIS_HOST:${AGROMALL_REDIS_HOST:localhost}}
+    port: ${AGROMALL_TEST_REDIS_PORT:${AGROMALL_REDIS_PORT:6379}}
+    password: ${AGROMALL_TEST_REDIS_PASSWORD:${AGROMALL_REDIS_PASSWORD}}

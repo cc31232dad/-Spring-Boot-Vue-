@@ -7,6 +7,7 @@ import com.agromall.common.exception.ErrorCode;
 import com.agromall.order.api.CheckoutRequest;
 import com.agromall.order.api.OrderItemView;
 import com.agromall.order.api.OrderView;
+import com.agromall.order.api.ShipOrderRequest;
 import com.agromall.order.domain.Order;
 import com.agromall.order.domain.OrderItem;
 import com.agromall.order.domain.OrderStatus;
@@ -121,12 +122,15 @@ public class OrderService {
     }
 
     @Transactional
-    public OrderView shipOrder(Long farmerId, Long orderId) {
+    public OrderView shipOrder(Long farmerId, Long orderId, ShipOrderRequest request) {
         Order order = farmerOrder(farmerId, orderId);
-        if (orderMapper.markShippedIfPending(orderId) != 1) {
+        if (orderMapper.markShippedIfPending(orderId, request.carrier().trim(), request.trackingNo().trim()) != 1) {
             throw new BusinessException(ErrorCode.INVALID_ORDER_STATUS);
         }
         order.setStatus(OrderStatus.SHIPPED.name());
+        order.setCarrier(request.carrier().trim());
+        order.setTrackingNo(request.trackingNo().trim());
+        order.setShippedAt(LocalDateTime.now());
         return toView(order);
     }
 
@@ -145,13 +149,18 @@ public class OrderService {
 
     @Transactional
     public OrderView shipPlatformOrder(Long orderId) {
+        return shipPlatformOrder(orderId, new ShipOrderRequest("平台物流", "PL" + orderId + System.currentTimeMillis()));
+    }
+
+    @Transactional
+    public OrderView shipPlatformOrder(Long orderId, ShipOrderRequest request) {
         Order order = orderMapper.selectById(orderId);
         if (order == null || !"PLATFORM".equals(order.getSellerType())) {
             throw new BusinessException(ErrorCode.INVALID_ORDER_STATUS);
         }
         List<OrderItem> items=orderItems(orderId);
         for (OrderItem item : items) platformInventoryMapper.lockByProductId(item.getProductId());
-        if (orderMapper.markShippedIfPending(orderId)!=1) throw new BusinessException(ErrorCode.INVALID_ORDER_STATUS);
+        if (orderMapper.markShippedIfPending(orderId, request.carrier().trim(), request.trackingNo().trim())!=1) throw new BusinessException(ErrorCode.INVALID_ORDER_STATUS);
         for (OrderItem item : items) {
             if (platformInventoryMapper.ship(item.getProductId(), item.getQuantity()) != 1) {
                 throw new BusinessException(ErrorCode.INVALID_ORDER_STATUS);
@@ -161,6 +170,9 @@ public class OrderService {
             }
         }
         order.setStatus(OrderStatus.SHIPPED.name());
+        order.setCarrier(request.carrier().trim());
+        order.setTrackingNo(request.trackingNo().trim());
+        order.setShippedAt(LocalDateTime.now());
         return toView(order);
     }
 
@@ -172,15 +184,32 @@ public class OrderService {
             order.setStatus(OrderStatus.CANCELLED.name());
             return toView(order);
         }
-        if (orderMapper.markCancelledIfPending(orderId) != 1 && orderMapper.markCancelledIfAwaitingPayment(orderId) != 1) {
+        if (orderMapper.markCancelledIfAwaitingPayment(orderId) != 1) {
             throw new BusinessException(ErrorCode.INVALID_ORDER_STATUS);
         }
-        List<OrderItem> items = orderItems(order.getId());
-        for (OrderItem item : items) {
-            productMapper.restoreStock(item.getProductId(), item.getQuantity());
-        }
+        restoreNormalOrderStock(orderId);
         order.setStatus(OrderStatus.CANCELLED.name());
-        return toView(order, items);
+        return toView(order);
+    }
+
+    @Transactional
+    public void cancelExpiredPaymentOrder(Long orderId) {
+        Order order = orderMapper.selectById(orderId);
+        if (order == null || "PLATFORM".equals(order.getSellerType())
+                || !OrderStatus.PENDING_PAYMENT.name().equals(order.getStatus())) {
+            return;
+        }
+        if (orderMapper.markCancelledIfAwaitingPayment(orderId) == 1) {
+            restoreNormalOrderStock(orderId);
+        }
+    }
+
+    private void restoreNormalOrderStock(Long orderId) {
+        for (OrderItem item : orderItems(orderId)) {
+            if (productMapper.restoreStock(item.getProductId(), item.getQuantity()) != 1) {
+                throw new BusinessException(ErrorCode.INTERNAL_ERROR);
+            }
+        }
     }
 
     @Transactional
@@ -190,6 +219,7 @@ public class OrderService {
             throw new BusinessException(ErrorCode.INVALID_ORDER_STATUS);
         }
         order.setStatus(OrderStatus.COMPLETED.name());
+        order.setCompletedAt(LocalDateTime.now());
         return toView(order);
     }
 
@@ -271,7 +301,8 @@ public class OrderService {
                 item.getQuantity(), item.getSubtotal())).toList();
         return new OrderView(order.getId(), order.getOrderNo(), order.getBuyerId(), order.getFarmerId(),
                 order.getStatus(), order.getOrderType(), order.getTotalAmount(), order.getReceiverName(), order.getReceiverPhone(),
-                order.getReceiverAddress(), views, order.getSellerType(), order.getPlatformBusinessId());
+                order.getReceiverAddress(), views, order.getSellerType(), order.getPlatformBusinessId(), order.getCarrier(),
+                order.getTrackingNo(), order.getShippedAt(), order.getPaidAt(), order.getCompletedAt(), order.getRefundedAt());
     }
 
     private String nextOrderNo() {

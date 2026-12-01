@@ -22,7 +22,7 @@ export async function shipProcurement(id: number): Promise<Procurement> { const 
 export async function receiveProcurement(id: number): Promise<Procurement> { const { data } = await http.patch(`/admin/procurements/${id}/receive`); return data.data as Procurement }
 export async function listPlatformInventory(): Promise<PlatformInventory[]> { const { data } = await http.get('/admin/platform/inventory'); return data.data as PlatformInventory[] }
 export async function listPlatformOrders(): Promise<PlatformOrder[]> { const { data } = await http.get('/admin/platform/orders'); return data.data as PlatformOrder[] }
-export async function shipPlatformOrder(id: number): Promise<PlatformOrder> { const { data } = await http.patch(`/admin/platform/orders/${id}/ship`); return data.data as PlatformOrder }
+export async function shipPlatformOrder(id: number, payload: { carrier: string; trackingNo: string }): Promise<PlatformOrder> { const { data } = await http.patch(`/admin/platform/orders/${id}/ship`, payload); return data.data as PlatformOrder }
 export async function listFarmerProcurements(): Promise<Procurement[]> { const { data } = await http.get('/farmer/procurements'); return data.data as Procurement[] }
 export async function rejectProcurementReceipt(id: number, reason: string): Promise<Procurement> { const { data } = await http.patch(`/admin/procurements/${id}/reject-receipt`, { reason }); return data.data as Procurement }
 export async function confirmProcurementReturn(id: number): Promise<Procurement> { const { data } = await http.patch(`/farmer/procurements/${id}/confirm-return`); return data.data as Procurement }

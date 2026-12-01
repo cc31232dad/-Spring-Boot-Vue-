@@ -192,8 +192,8 @@ class OrderCheckoutApiTest {
         Product product = insertProduct(farmerOne, "Transition-guard apples", 6);
         long orderId = checkoutOrder(addCartItem(product.getId(), 1));
 
-        assertThat(orderMapper.markCancelledIfPending(orderId)).isOne();
-        assertThat(orderMapper.markCancelledIfPending(orderId)).isZero();
+        assertThat(orderMapper.markCancelledIfAwaitingPayment(orderId)).isOne();
+        assertThat(orderMapper.markCancelledIfAwaitingPayment(orderId)).isZero();
     }
 
     @Test

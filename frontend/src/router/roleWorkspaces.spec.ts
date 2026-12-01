@@ -1,9 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import router from './index'
+import { hasRequiredRole } from './roleAccess'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 describe('role workspace route contracts', () => {
+  it('lets SUPER_ADMIN enter admin routes without requiring a second role', () => {
+    expect(hasRequiredRole(['SUPER_ADMIN'], 'ADMIN')).toBe(true)
+    expect(hasRequiredRole(['SUPER_ADMIN'], 'SUPER_ADMIN')).toBe(true)
+    expect(hasRequiredRole(['USER'], 'ADMIN')).toBe(false)
+  })
+
   it('keeps farmer and admin routes nested under role-protected roots', () => {
     const source = readFileSync(resolve(process.cwd(), 'src/router/index.ts'), 'utf8')
     expect(source).toContain("path: '/farmer', component: FarmerLayout, meta: { requiresAuth: true, requiredRole: 'FARMER' }")

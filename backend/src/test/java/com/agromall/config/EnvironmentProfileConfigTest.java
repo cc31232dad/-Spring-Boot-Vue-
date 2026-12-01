@@ -16,9 +16,14 @@ class EnvironmentProfileConfigTest {
         Properties test = load("application-test.yml");
 
         assertThat(test.getProperty("agromall.environment")).isEqualTo("test");
-        assertThat(test.getProperty("spring.datasource.url")).contains("agromall_test");
+        assertThat(dev.getProperty("spring.datasource.url")).contains("agromall_new");
+        assertThat(test.getProperty("spring.datasource.url")).contains("agromall_new_test");
+        assertThat(dev.getProperty("agromall.redis.key-prefix")).contains("agromall:new:dev:");
+        assertThat(test.getProperty("agromall.redis.key-prefix")).contains("agromall:new:test:");
         assertThat(test.getProperty("agromall.redis.key-prefix")).isNotEqualTo(dev.getProperty("agromall.redis.key-prefix"));
         assertThat(test.getProperty("agromall.upload.product-dir")).isNotEqualTo(dev.getProperty("agromall.upload.product-dir"));
+        assertThat(test.getProperty("spring.rabbitmq.virtual-host")).isEqualTo("agromall_test");
+        assertThat(dev.getProperty("spring.rabbitmq.virtual-host")).contains("agromall_dev");
     }
 
     @Test
@@ -29,6 +34,8 @@ class EnvironmentProfileConfigTest {
         assertThat(prod.getProperty("spring.datasource.password")).contains("${AGROMALL_DB_PASSWORD}");
         assertThat(prod.getProperty("agromall.jwt.secret")).contains("${AGROMALL_JWT_SECRET}");
         assertThat(prod.getProperty("agromall.upload.product-dir")).contains("${AGROMALL_UPLOAD_PRODUCT_DIR}");
+        assertThat(prod.getProperty("spring.rabbitmq.password")).isEqualTo("${AGROMALL_RABBITMQ_PASSWORD}");
+        assertThat(prod.getProperty("spring.rabbitmq.virtual-host")).isEqualTo("${AGROMALL_RABBITMQ_VHOST}");
     }
 
     private Properties load(String filename) {

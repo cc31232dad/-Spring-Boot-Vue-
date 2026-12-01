@@ -131,6 +131,7 @@ public class UserCenterService {
         User user = user(userId);
         if (!passwordEncoder.matches(request.currentPassword(), user.getPasswordHash())) throw new BusinessException(ErrorCode.CURRENT_PASSWORD_INVALID);
         user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
+        user.setVersion((user.getVersion() == null ? 0 : user.getVersion()) + 1);
         userMapper.updateById(user);
     }
 

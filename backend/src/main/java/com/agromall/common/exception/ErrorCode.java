@@ -36,6 +36,13 @@ public enum ErrorCode {
     PAYMENT_EXPIRED(1033, "Payment has expired"),
     PLATFORM_FUNDS_INSUFFICIENT(1034, "平台可用资金不足"),
     PLATFORM_FUND_OPERATION_INVALID(1035, "平台资金操作无效"),
+    PASSWORD_RESET_INVALID(1036, "Password reset token is invalid or expired"),
+    REVIEW_INVALID(1037, "Review is invalid for this order item"),
+    AFTER_SALE_NOT_FOUND(1038, "After-sale request not found"),
+    AFTER_SALE_INVALID(1039, "After-sale request is invalid"),
+    ADMIN_OPERATION_INVALID(1041, "Administrator operation is invalid"),
+    ENDPOINT_NOT_FOUND(1042, "Endpoint not found"),
+    METHOD_NOT_ALLOWED(1043, "HTTP method is not allowed"),
     INTERNAL_ERROR(9999, "Internal server error");
 
     private final int code;

@@ -17,5 +17,6 @@ export const useUserCenterStore = defineStore('user-center', () => {
   async function loadProfile() { profile.value = await api.getProfile() }
   function setProfile(value: api.Profile) { profile.value = value }
   async function saveProfile(payload: Partial<api.Profile>) { profile.value = await api.updateProfile(payload) }
-  return { addresses, favorites, profile, loading, loadAddresses, saveAddress, removeAddress, makeDefault, addFavorite, loadFavorites, removeFavorite, loadProfile, setProfile, saveProfile }
+  function reset() { addresses.value = []; favorites.value = []; profile.value = null }
+  return { addresses, favorites, profile, loading, loadAddresses, saveAddress, removeAddress, makeDefault, addFavorite, loadFavorites, removeFavorite, loadProfile, setProfile, saveProfile, reset }
 })

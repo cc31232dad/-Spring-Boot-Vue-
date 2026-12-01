@@ -40,7 +40,7 @@ class SeckillPlatformCancelUnitTest {
         new SeckillService(activities, products, reservation, orders, items, seckillOrders, inventory).cancel(4L, 2L);
         verify(orders).markCancelledIfPending(9L);
         verify(inventory).restoreToActivity(8L, 1);
-        verify(reservation).restoreStock(4L,5);
+        verify(reservation).releaseOrRestore(4L,5);
     }
 
     @Test

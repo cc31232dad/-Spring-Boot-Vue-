@@ -67,11 +67,14 @@ class OrderFlowIntegrationTest {
 
         long appleOrderId = orderIdForFarmer(checkoutResponse, farmerOne.getId());
         long pearOrderId = orderIdForFarmer(checkoutResponse, farmerTwo.getId());
+        pay(appleOrderId, shopperToken);
         assertThat(productMapper.selectById(apples.getId()).getStock()).isEqualTo(8);
         assertThat(productMapper.selectById(pears.getId()).getStock()).isEqualTo(5);
 
         mvc.perform(patch("/api/farmer/orders/{id}/ship", appleOrderId)
-                        .header("Authorization", bearer(farmerOneToken)))
+                        .header("Authorization", bearer(farmerOneToken))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"carrier\":\"顺丰速运\",\"trackingNo\":\"SF123456\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.status").value("SHIPPED"));
         mvc.perform(patch("/api/orders/{id}/complete", appleOrderId)
@@ -130,6 +133,17 @@ class OrderFlowIntegrationTest {
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
         return Long.parseLong(response.replaceFirst(".*\\\"id\\\"\\s*:\\s*(\\d+).*", "$1"));
+    }
+
+    private void pay(long orderId, String shopperToken) throws Exception {
+        String response = mvc.perform(post("/api/orders/{id}/payment", orderId)
+                        .header("Authorization", bearer(shopperToken)))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        String paymentNo = objectMapper.readTree(response).path("data").path("paymentNo").asText();
+        mvc.perform(post("/api/payments/sandbox/simulate")
+                        .header("Authorization", bearer(shopperToken)).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"paymentNo\":\"%s\",\"result\":\"SUCCESS\"}".formatted(paymentNo)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.status").value("PAID"));
     }
 
     private String checkoutBody(long... cartItemIds) {

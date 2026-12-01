@@ -35,8 +35,20 @@ async function rush(activity: api.SeckillActivity) {
   busyId.value = activity.id
   message.value = ''
   try {
-    await store.rush(activity.id, { receiverName: receiverName.value, receiverPhone: receiverPhone.value, receiverAddress: receiverAddress.value })
-    message.value = '抢购成功，订单已进入待发货。'
+    const accepted = await store.rush(activity.id, { receiverName: receiverName.value, receiverPhone: receiverPhone.value, receiverAddress: receiverAddress.value })
+    if (accepted.status === 'SUCCESS') {
+      message.value = '抢购成功，订单已进入待发货。'
+      return
+    }
+    if (!accepted.requestId) {
+      message.value = '抢购请求已受理，请稍后查询订单。'
+      return
+    }
+    message.value = '已抢到，正在创建订单...'
+    const result = await store.waitForResult(accepted.requestId)
+    if (result.status === 'SUCCESS') message.value = '抢购成功，订单已进入待发货。'
+    else if (result.status === 'FAILED') message.value = result.failureReason || '订单创建失败，请重试。'
+    else message.value = '已抢到，订单仍在处理中，请稍后在订单列表查看。'
   } catch (cause) {
     message.value = errorMessage(cause)
   } finally {

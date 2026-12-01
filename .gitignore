@@ -4,6 +4,14 @@
 
 # Local secrets and runtime data
 .env
+.env.*
+!.env.example
+.idea/
+*.iml
+*.log
+*.log.*
+*.tmp
+*.swp
 backend/target/
 backend/target-stale-*/
 backend/.m2-repository/
@@ -16,3 +24,4 @@ frontend/dist/
 /frontend/runtime-*.log
 data/
 tests/load/output/
+tests/load/local-*

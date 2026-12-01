@@ -1,5 +1,6 @@
 import { createMemoryHistory, createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
+import { hasRequiredRole } from './roleAccess'
 import HomeView from '../views/HomeView.vue'
 import ProductDetailView from '../views/ProductDetailView.vue'
 import LoginView from '../views/auth/LoginView.vue'
@@ -30,6 +31,9 @@ import UserOrdersView from '../views/user/UserOrdersView.vue'
 import UserAddressView from '../views/user/UserAddressView.vue'
 import UserFavoritesView from '../views/user/UserFavoritesView.vue'
 import UserSettingsView from '../views/user/UserSettingsView.vue'
+import UserAfterSalesView from '../views/user/UserAfterSalesView.vue'
+import AdminAfterSalesView from '../views/admin/AdminAfterSalesView.vue'
+import AdminSystemView from '../views/admin/AdminSystemView.vue'
 
 const router = createRouter({
   history: typeof window === 'undefined' ? createMemoryHistory() : createWebHistory(),
@@ -43,6 +47,7 @@ const router = createRouter({
     { path: '/user', component: UserLayout, meta: { requiresAuth: true }, children: [
       { path: '', name: 'user', component: UserOverviewView },
       { path: 'orders', name: 'user-orders', component: UserOrdersView },
+      { path: 'after-sales', name: 'user-after-sales', component: UserAfterSalesView },
       { path: 'address', name: 'user-address', component: UserAddressView },
       { path: 'favorites', name: 'user-favorites', component: UserFavoritesView },
       { path: 'settings', name: 'user-settings', component: UserSettingsView }
@@ -68,6 +73,8 @@ const router = createRouter({
         ,{ path: 'inventory', name: 'admin-platform-inventory', component: AdminPlatformInventoryView }
         ,{ path: 'seckill', name: 'admin-seckill', component: AdminSeckillView }
         ,{ path: 'platform-orders', name: 'admin-platform-orders', component: AdminPlatformOrdersView }
+        ,{ path: 'after-sales', name: 'admin-after-sales', component: AdminAfterSalesView }
+        ,{ path: 'system', name: 'admin-system', component: AdminSystemView, meta: { requiredRole: 'SUPER_ADMIN' } }
       ]
     },
     { path: '/login', name: 'login', component: LoginView },
@@ -86,7 +93,7 @@ router.beforeEach(async (to) => {
     if (!auth.roles.length) {
       try { await auth.loadCurrentUser() } catch { return { name: 'login', query: { redirect: to.fullPath } } }
     }
-    if (!auth.roles.includes(requiredRole)) return { name: 'home' }
+    if (!hasRequiredRole(auth.roles, requiredRole)) return { name: 'home' }
   }
 
   if ((to.name === 'login' || to.name === 'register') && useAuthStore().isLoggedIn) {

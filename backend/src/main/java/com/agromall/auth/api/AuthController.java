@@ -22,4 +22,15 @@ public class AuthController {
     public ApiResponse<UserSessionView> register(@Valid @RequestBody RegisterRequest request) {
         return ApiResponse.ok(authService.register(request));
     }
+
+    @PostMapping("/password/forgot")
+    public ApiResponse<ForgotPasswordView> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
+        return ApiResponse.ok(authService.forgotPassword(request));
+    }
+
+    @PostMapping("/password/reset")
+    public ApiResponse<Void> resetPassword(@Valid @RequestBody PasswordResetRequest request) {
+        authService.resetPassword(request);
+        return ApiResponse.ok(null);
+    }
 }

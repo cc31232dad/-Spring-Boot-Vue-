@@ -51,7 +51,7 @@ class OrderSchemaTest {
         orderItemMapper.insert(item);
 
         assertThat(cartItemMapper.selectById(cartItem.getId()).getQuantity()).isEqualTo(2);
-        assertThat(orderMapper.selectById(order.getId()).getStatus()).isEqualTo(OrderStatus.PENDING_SHIPMENT.name());
+        assertThat(orderMapper.selectById(order.getId()).getStatus()).isEqualTo(OrderStatus.PENDING_PAYMENT.name());
         assertThat(orderItemMapper.selectById(item.getId()).getSubtotal()).isEqualByComparingTo("25.00");
     }
 }

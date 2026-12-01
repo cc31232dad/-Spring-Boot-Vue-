@@ -29,7 +29,7 @@ export function procurementActions(status: ProcurementStatus) {
 }
 
 export const procurementLabels: Record<ProcurementStatus, string> = { PENDING_FARMER: '待农户确认', ACCEPTED: '待农户发货', IN_TRANSIT: '运输中', RECEIVED: '已验收入库', REJECTED: '农户已拒绝', RETURNING: '退回中', CANCELLED: '已取消' }
-export const orderLabels: Record<string, string> = { PENDING_PAYMENT: '待支付', PENDING_SHIPMENT: '待发货', SHIPPED: '已发货', COMPLETED: '已完成', CANCELLED: '已取消' }
+export const orderLabels: Record<string, string> = { PENDING_PAYMENT: '待支付', PENDING_SHIPMENT: '待发货', SHIPPED: '已发货', COMPLETED: '已完成', CANCELLED: '已取消', REFUNDED: '已退款' }
 export const money = (value: number) => Number(value).toFixed(2)
 export const dateTime = (value?: string) => value ? value.replace('T', ' ').slice(0, 19) : '暂无'
 

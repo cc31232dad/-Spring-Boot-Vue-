@@ -249,7 +249,7 @@ The document must be friendly to a future maintainer and include:
 - Phase 1 completed work, deferred work, verification commands, and problems encountered;
 - Phase 2 completed work, deferred work, verification commands, and problems encountered;
 - Phase 3 completed work, deferred work, verification commands, and problems encountered;
-- local environment notes: Java 21, MySQL/Redis password `123456` for local development, `.env` is ignored and must not be committed;
+- local environment notes: Java 21, MySQL/Redis credentials through local configuration, `.env` is ignored and must not be committed;
 - recurring problems encountered so far:
   - new CMD windows may lose `JAVA_HOME`;
   - Maven can fail when `JAVA_HOME` is not set;

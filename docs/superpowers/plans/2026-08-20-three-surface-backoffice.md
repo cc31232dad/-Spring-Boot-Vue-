@@ -173,7 +173,7 @@ interface AdminDashboardData {
 - [ ] Run `cd frontend; npm test -- --run` and `npm run build`.
 - [ ] Run `cd backend; mvn -Dtest=AuthorizationApiTest,AdminProductReviewApiTest,FarmerOnboardingApiTest,OrderPermissionApiTest test`.
 - [ ] Start or reuse current backend and frontend. In Browser, verify at desktop 1440x900 and mobile 390x844:
-  - `acceptadmin / AdminPass819!` lands on `/admin`;
+  - 管理员验收账号登录后进入 `/admin`，凭据通过本地配置提供；
   - admin child navigation never renders mall chrome;
   - an approved farmer account lands on `/farmer` and sees only own products/orders;
   - public mall shows the correct workspace return link for each role;

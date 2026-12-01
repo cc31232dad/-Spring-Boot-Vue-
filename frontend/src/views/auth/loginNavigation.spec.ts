@@ -6,6 +6,10 @@ describe('post-login navigation', () => {
     expect(resolvePostLoginRoute(['ADMIN'])).toBe('/admin')
   })
 
+  it('sends super administrators to the platform backoffice without requiring ADMIN', () => {
+    expect(resolvePostLoginRoute(['SUPER_ADMIN'])).toBe('/admin')
+  })
+
   it('sends farmers to their workbench', () => {
     expect(resolvePostLoginRoute(['FARMER'])).toBe('/farmer')
   })

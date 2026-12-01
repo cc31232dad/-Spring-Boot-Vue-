@@ -22,10 +22,21 @@ export const useSeckillStore = defineStore('seckill', () => {
   }
 
   async function rush(id: number, payload: api.SeckillRushPayload) {
-    const order = await api.rush(id, payload)
-    try { await loadActivities() } catch { /* The order is already created; the refresh error remains visible. */ }
-    return order
+    const result = await api.rush(id, payload)
+    try { await loadActivities() } catch { /* The accepted request remains valid when the refresh fails. */ }
+    return result
   }
 
-  return { activities, loading, error, loadActivities, rush }
+  async function waitForResult(requestId: string, maxAttempts = 40, intervalMs = 500) {
+    let result: api.SeckillRushResult | null = null
+    for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+      result = await api.getRushResult(requestId)
+      if (result.status === 'SUCCESS' || result.status === 'FAILED') return result
+      if (attempt < maxAttempts - 1 && intervalMs > 0) await new Promise((resolve) => setTimeout(resolve, intervalMs))
+    }
+    if (!result) throw new Error('未获取到抢购结果')
+    return result
+  }
+
+  return { activities, loading, error, loadActivities, rush, waitForResult }
 })

@@ -66,9 +66,14 @@ public class SeckillRedisReservation {
         redis.execute(COMPENSATE_SCRIPT, List.of(stockKey(activityId), buyersKey(activityId)), userId.toString());
     }
 
-    public void release(Long activityId, Long userId) {
-        redis.execute(new DefaultRedisScript<>("if redis.call('EXISTS',KEYS[1])==1 then return redis.call('INCR',KEYS[1]) end return 0",Long.class),
-                List.of(stockKey(activityId)));
+    public void releaseOrRestore(Long activityId, int stockWhenMissing) {
+        redis.execute(new DefaultRedisScript<>("if redis.call('EXISTS',KEYS[1])==1 then return redis.call('INCR',KEYS[1]) else redis.call('SET',KEYS[1],ARGV[1]) return tonumber(ARGV[1]) end", Long.class),
+                List.of(stockKey(activityId)), Integer.toString(stockWhenMissing));
+    }
+
+    public void undoCancellationRelease(Long activityId, int quantity) {
+        redis.execute(new DefaultRedisScript<>("if redis.call('EXISTS',KEYS[1])==1 then return redis.call('DECRBY',KEYS[1],ARGV[1]) end return 0", Long.class),
+                List.of(stockKey(activityId)), Integer.toString(quantity));
     }
 
     public void restoreStock(Long activityId, int stock) {

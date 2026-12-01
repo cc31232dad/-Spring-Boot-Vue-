@@ -5,13 +5,40 @@ spring:
     default: dev
   application.name: agricultural-mall
   flyway.enabled: true
+  rabbitmq:
+    host: ${AGROMALL_RABBITMQ_HOST:localhost}
+    port: ${AGROMALL_RABBITMQ_PORT:5672}
+    username: ${AGROMALL_RABBITMQ_USERNAME:agromall}
+    password: ${AGROMALL_RABBITMQ_PASSWORD}
+    virtual-host: ${AGROMALL_RABBITMQ_VHOST:agromall_dev}
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    template:
+      mandatory: true
+    listener:
+      simple:
+        concurrency: 4
+        max-concurrency: 16
+        prefetch: 20
+        default-requeue-rejected: false
+        retry:
+          enabled: true
+          initial-interval: 200ms
+          multiplier: 2
+          max-attempts: 5
+          max-interval: 2s
 server.port: ${SERVER_PORT:8080}
 agromall:
   payment:
     sandbox-secret: ${AGROMALL_SANDBOX_PAYMENT_SECRET}
     expiry-scan-ms: ${AGROMALL_PAYMENT_EXPIRY_SCAN_MS:60000}
   redis:
-    key-prefix: "agromall:dev:"
+    key-prefix: "${AGROMALL_REDIS_KEY_PREFIX:agromall:new:dev:}"
+  seckill:
+    async-enabled: ${AGROMALL_SECKILL_ASYNC_ENABLED:true}
+    publisher-enabled: ${AGROMALL_SECKILL_PUBLISHER_ENABLED:true}
+    publish-scan-ms: ${AGROMALL_SECKILL_PUBLISH_SCAN_MS:50}
+    publish-batch-size: ${AGROMALL_SECKILL_PUBLISH_BATCH_SIZE:200}
   upload:
     product-dir: uploads/products
 agromall.jwt:

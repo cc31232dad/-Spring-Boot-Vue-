@@ -5,7 +5,7 @@ export interface Payment {
   orderNo: string
   amount: number
   channel: 'SANDBOX'
-  status: 'PENDING' | 'PAID' | 'FAILED' | 'CLOSED'
+  status: 'PENDING' | 'PAID' | 'FAILED' | 'CLOSED' | 'REFUNDED'
   expiresAt: string
   paidAt?: string
 }
@@ -18,4 +18,8 @@ export async function createPayment(orderId: number): Promise<Payment> {
 export async function simulatePayment(paymentNo: string, result: 'SUCCESS' | 'FAILURE'): Promise<Payment> {
   const { data } = await http.post('/payments/sandbox/simulate', { paymentNo, result })
   return data.data as Payment
+}
+
+export function isPaidPayment(payment: Payment): boolean {
+  return payment.status === 'PAID'
 }

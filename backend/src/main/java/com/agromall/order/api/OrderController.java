@@ -76,8 +76,8 @@ public class OrderController {
 
     @PatchMapping("/api/farmer/orders/{id}/ship")
     public ApiResponse<OrderView> ship(@AuthenticationPrincipal JwtService.JwtPrincipal principal,
-                                       @PathVariable Long id) {
-        return ApiResponse.ok(orderService.shipOrder(principal.userId(), id));
+                                       @PathVariable Long id, @Valid @RequestBody ShipOrderRequest request) {
+        return ApiResponse.ok(orderService.shipOrder(principal.userId(), id, request));
     }
 
     @GetMapping("/api/admin/orders")
@@ -91,7 +91,7 @@ public class OrderController {
     }
 
     @PatchMapping("/api/admin/platform/orders/{id}/ship")
-    public ApiResponse<OrderView> shipPlatform(@PathVariable Long id) {
-        return ApiResponse.ok(orderService.shipPlatformOrder(id));
+    public ApiResponse<OrderView> shipPlatform(@PathVariable Long id, @Valid @RequestBody ShipOrderRequest request) {
+        return ApiResponse.ok(orderService.shipPlatformOrder(id, request));
     }
 }

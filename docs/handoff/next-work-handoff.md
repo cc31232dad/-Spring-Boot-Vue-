@@ -1,5 +1,7 @@
 # 助农商城后续开发交接文档
 
+> 2026-12-01：本文保留早期阶段交接记录。当前已完成的功能、V14 异步秒杀与验证结果见[当前项目交接](current-project-handoff.md)。下列旧待办不代表当前状态。
+
 更新时间：2026-08-20
 当前分支：`feature/phase-3-cart-orders`
 
@@ -128,4 +130,4 @@ P0-1 已完成：Flyway 已迁移到 V6，商品新增 `PENDING_REVIEW`、`REJEC
 
 ## 启动命令
 
-项目根目录执行 `docker compose up -d`；后端目录执行 `mvn spring-boot:run`；前端目录执行 `npm run dev`。浏览器访问 `http://localhost:5173/`。管理员从 `/login` 的“管理员通道”进入，验收账号为 `acceptadmin / AdminPass819!`；农户登录后进入 `/farmer`，管理员登录后进入 `/admin`。
+管理员从 `/login` 的“管理员通道”进入，农户登录后进入 `/farmer`，管理员登录后进入 `/admin`。当前环境与启动命令见[统一交接](current-project-handoff.md)，验收凭据通过本地配置提供。

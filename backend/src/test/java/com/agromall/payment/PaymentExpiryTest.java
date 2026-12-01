@@ -1,6 +1,6 @@
 package com.agromall.payment;
 
-import com.agromall.order.infrastructure.OrderMapper;
+import com.agromall.order.application.OrderService;
 import com.agromall.payment.application.PaymentExpiryJob;
 import com.agromall.payment.domain.PaymentRecord;
 import com.agromall.payment.infrastructure.PaymentMapper;
@@ -18,13 +18,13 @@ class PaymentExpiryTest {
     @Test
     void closesExpiredPaymentAndCancelsStillPendingOrder() {
         PaymentMapper payments = mock(PaymentMapper.class);
-        OrderMapper orders = mock(OrderMapper.class);
+        OrderService orders = mock(OrderService.class);
         PaymentRecord record = PaymentRecord.pending(9L, "ORD-9", 3L, new BigDecimal("12.50"), "PAY-1", LocalDateTime.now().minusMinutes(1));
         when(payments.selectExpired(any())).thenReturn(List.of(record));
         when(payments.markClosed(eq(record.getId()), any())).thenReturn(1);
 
         new PaymentExpiryJob(payments, orders).closeExpiredPayments();
 
-        verify(orders).markCancelledIfAwaitingPayment(9L);
+        verify(orders).cancelExpiredPaymentOrder(9L);
     }
 }

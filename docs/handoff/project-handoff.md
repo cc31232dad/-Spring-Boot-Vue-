@@ -7,8 +7,7 @@ Spring Boot 3.5 + Vue 3 agricultural assistance mall.
 ## Local environment
 
 - JDK 21
-- MySQL password used locally: `123456`
-- Redis password used locally: `123456`
+- MySQL and Redis credentials are supplied through the local `.env` file.
 - `.env` is local-only and must not be committed.
 - In a new Windows CMD, run:
 
