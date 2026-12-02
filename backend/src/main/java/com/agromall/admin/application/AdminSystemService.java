@@ -37,14 +37,27 @@ public class AdminSystemService {
 
     @Transactional
     public AdminUserView createAdmin(RegisterRequest request) {
+        Role admin = roleMapper.selectOne(Wrappers.<Role>lambdaQuery().eq(Role::getCode, "ADMIN"));
+        return createAccount(request, admin.getId());
+    }
+
+    @Transactional
+    public boolean initializeSuperAdmin(RegisterRequest request) {
+        Long roleId = roleMapper.lockRoleId("SUPER_ADMIN");
+        if (roleId == null) throw new IllegalStateException("超级管理员角色尚未完成迁移");
+        if (roleMapper.countAssignedUsers(roleId) > 0) return false;
+        createAccount(request, roleId);
+        return true;
+    }
+
+    private AdminUserView createAccount(RegisterRequest request, Long roleId) {
         if (userMapper.selectByUsername(request.username()).isPresent()
                 || userMapper.selectOne(Wrappers.<User>lambdaQuery().eq(User::getPhone, request.phone())) != null) {
             throw new BusinessException(ErrorCode.USER_ALREADY_EXISTS);
         }
         User user = User.create(request.username(), passwordEncoder.encode(request.password()), request.phone());
         userMapper.insert(user);
-        Role admin = roleMapper.selectOne(Wrappers.<Role>lambdaQuery().eq(Role::getCode, "ADMIN"));
-        userRoleMapper.insert(user.getId(), admin.getId());
+        userRoleMapper.insert(user.getId(), roleId);
         return toAdminView(user, roleMapper.selectCodesByUserId(user.getId()));
     }
 

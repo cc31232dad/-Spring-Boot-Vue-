@@ -326,6 +326,26 @@ class SeckillLifecycleIntegrationTest {
             userMapper.deleteById(actor.getId());
         }
     }
+
+    @Test void superAdminCanCreatePlatformSeckillActivity() throws Exception {
+        var actor = User.create("seckill_super_admin", "hash", "13800000997");
+        userMapper.insert(actor);
+        jdbc.update("INSERT INTO user_roles(user_id, role_id) SELECT ?, id FROM roles WHERE code = 'SUPER_ADMIN'", actor.getId());
+        try {
+            mvc.perform(post("/api/admin/seckill")
+                            .header("Authorization", "Bearer " + jwt.issue(actor, Set.of("SUPER_ADMIN")))
+                            .contentType("application/json")
+                            .content("""
+                                    {"productId":%d,"seckillPrice":1,"totalStock":2,"limitPerUser":1,
+                                    "startAt":"%s","endAt":"%s"}
+                                    """.formatted(product.getId(), LocalDateTime.now().plusMinutes(5),
+                                    LocalDateTime.now().plusHours(1))))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.data.status").value("DRAFT"));
+        } finally {
+            jdbc.update("DELETE FROM user_roles WHERE user_id = ?", actor.getId());
+            userMapper.deleteById(actor.getId());
+        }
+    }
     List<Boolean> race(Runnable one,Runnable two) throws Exception {
         var latch=new CountDownLatch(1);
         try(var pool=Executors.newFixedThreadPool(2)) {

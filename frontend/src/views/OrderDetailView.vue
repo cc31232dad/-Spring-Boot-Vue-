@@ -128,9 +128,17 @@ async function submitAfterSale() {
     <p v-if="loadError" class="form-error" role="alert">{{ loadError }}</p>
     <p v-else-if="isLoading" class="detail-loading">正在加载订单…</p>
     <article v-else-if="order" class="order-detail">
-      <header class="order-detail-header"><div><p class="eyebrow">订单详情</p><h1>{{ order.orderNo }}</h1></div><span class="order-status">{{ statusLabels[order.status] }}</span></header>
+      <header class="order-detail-header">
+        <div><p class="eyebrow">{{ order.sellerType === 'PLATFORM' ? '平台秒杀订单' : '农户商品订单' }}</p><h1>{{ order.orderNo }}</h1></div>
+        <span class="order-status">{{ statusLabels[order.status] }}</span>
+      </header>
+      <ol v-if="!['CANCELLED', 'REFUNDED'].includes(order.status)" class="order-progress" aria-label="订单进度">
+        <li v-if="order.sellerType !== 'PLATFORM'" :class="{ reached: order.status !== 'PENDING_PAYMENT' }">支付</li>
+        <li :class="{ reached: ['SHIPPED', 'COMPLETED'].includes(order.status) }">发货</li>
+        <li :class="{ reached: order.status === 'COMPLETED' }">收货</li>
+      </ol>
       <section class="order-receiver"><strong>收货信息</strong><p>{{ order.receiverName }} · {{ order.receiverPhone }}</p><p>{{ order.receiverAddress }}</p></section>
-      <section v-if="order.carrier" class="order-receiver"><strong>物流信息</strong><p>{{ order.carrier }} · {{ order.trackingNo }}</p><p v-if="order.shippedAt">发货时间：{{ new Date(order.shippedAt).toLocaleString() }}</p></section>
+      <section v-if="order.carrier" class="order-receiver"><strong>物流信息</strong><p>{{ order.carrier }} · {{ order.trackingNo }}</p><p v-if="order.shippedAt">发货时间 {{ new Date(order.shippedAt).toLocaleString() }}</p></section>
       <ul class="order-item-list"><li v-for="item in order.items" :key="item.id" class="order-item"><img :src="item.productImageUrl" :alt="item.productName" /><div><strong>{{ item.productName }}</strong><span>{{ item.originPlace }} · {{ item.quantity }} 件 · ¥{{ item.unitPrice }}</span></div><strong>¥{{ item.subtotal }}</strong></li></ul>
       <p class="order-total">订单合计：<strong>¥{{ order.totalAmount }}</strong></p>
       <p v-if="actionError" class="form-error" role="alert">{{ actionError }}</p><p v-if="actionMessage" role="status">{{ actionMessage }}</p>
@@ -154,6 +162,9 @@ async function submitAfterSale() {
 .order-detail-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; }
 .order-detail-header h1 { margin-top: 8px; font-size: clamp(1.4rem, 4vw, 2rem); word-break: break-all; }
 .order-status { flex-shrink: 0; padding: 8px 12px; border-radius: 999px; background: var(--field-mist); color: var(--leaf-green); font-weight: 800; }
+.order-progress { display: flex; padding: 0; gap: 8px; list-style: none; }
+.order-progress li { flex: 1; padding: 9px 10px; border-bottom: 2px solid #dfdbcf; color: var(--muted-ink); font-size: .86rem; }
+.order-progress li.reached { border-bottom-color: var(--shop-green); color: var(--shop-green); font-weight: 700; }
 .order-receiver { margin-top: 24px; padding: 18px; border-radius: 14px; background: var(--field-mist); }
 .order-receiver p { margin: 6px 0 0; color: var(--muted-ink); }
 .order-item-list { display: grid; gap: 12px; padding: 0; margin: 24px 0; list-style: none; }

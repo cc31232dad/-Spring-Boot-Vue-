@@ -183,6 +183,17 @@ class ProcurementApiTest {
                         .header("Authorization", bearer(farmerToken))).andExpect(status().isConflict());
         mvc.perform(get("/api/admin/platform/funds/ledger").header("Authorization", bearer(adminToken)))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.data[?(@.referenceId == " + id + ")]").value(org.hamcrest.Matchers.hasSize(2)));
+        mvc.perform(get("/api/admin/procurements/{id}/trace", id).header("Authorization", bearer(adminToken)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.events[*].action").value(org.hamcrest.Matchers.contains(
+                        "CREATED", "ACCEPTED", "SHIPPED", "RECEIPT_REJECTED", "RETURN_CONFIRMED")))
+                .andExpect(jsonPath("$.data.events[3].note").value("质量不符"))
+                .andExpect(jsonPath("$.data.funds[*].type").value(org.hamcrest.Matchers.contains("FREEZE", "RELEASE")));
+        mvc.perform(get("/api/farmer/procurements/{id}/history", id).header("Authorization", bearer(farmerToken)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data[4].operatorId").value(farmer.getId()))
+                .andExpect(jsonPath("$.data[4].createdAt").isNotEmpty());
+        mvc.perform(get("/api/admin/procurements/{id}/trace", id).header("Authorization", bearer(farmerToken)))
+                .andExpect(status().isForbidden());
     }
 
     @Test
@@ -211,6 +222,10 @@ class ProcurementApiTest {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.data.length()").value(2))
                 .andExpect(jsonPath("$.data[0].type").value("PROCUREMENT_RECEIVE"))
                 .andExpect(jsonPath("$.data[0].availableAfter").value(6));
+        mvc.perform(get("/api/admin/procurements/{id}/trace", first).header("Authorization", bearer(adminToken)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.events[3].action").value("RECEIVED"))
+                .andExpect(jsonPath("$.data.inventory[0].quantity").value(4))
+                .andExpect(jsonPath("$.data.funds[1].type").value("SETTLE"));
         mvc.perform(get("/api/admin/platform/funds/ledger").header("Authorization", bearer(adminToken)))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.data[?(@.referenceId == " + first + ")]").value(org.hamcrest.Matchers.hasSize(2)))
                 .andExpect(jsonPath("$.data[?(@.referenceId == " + second + ")]").value(org.hamcrest.Matchers.hasSize(2)));

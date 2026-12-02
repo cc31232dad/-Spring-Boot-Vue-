@@ -8,6 +8,7 @@ import jakarta.validation.Valid;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -24,6 +25,18 @@ public class AdminProductReviewController {
 
     public AdminProductReviewController(ProductService productService) {
         this.productService = productService;
+    }
+
+    @PatchMapping("/{id}/off-sale")
+    public ApiResponse<ProductReviewView> offSale(@AuthenticationPrincipal JwtService.JwtPrincipal principal,
+                                                  @PathVariable Long id) {
+        return ApiResponse.ok(productService.changeAdminSaleStatus(principal.userId(), id, false));
+    }
+
+    @PatchMapping("/{id}/on-sale")
+    public ApiResponse<ProductReviewView> onSale(@AuthenticationPrincipal JwtService.JwtPrincipal principal,
+                                                 @PathVariable Long id) {
+        return ApiResponse.ok(productService.changeAdminSaleStatus(principal.userId(), id, true));
     }
 
     @GetMapping("/review")

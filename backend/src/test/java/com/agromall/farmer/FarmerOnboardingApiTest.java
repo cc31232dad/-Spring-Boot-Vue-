@@ -100,6 +100,18 @@ class FarmerOnboardingApiTest {
         return json.path("data").path("accessToken").asText();
     }
 
+    @Test
+    void existingAdminPhoneCannotBeReusedForFarmerApplication() throws Exception {
+        createAdminAndLogin();
+        mvc.perform(post("/api/auth/farmer/apply")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(application("13800000993")))
+                .andExpect(status().isConflict());
+        mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"onboardingadmin\",\"password\":\"Passw0rd!\",\"role\":\"ADMIN\"}"))
+                .andExpect(status().isOk());
+    }
+
     private String application(String phone) {
         return """
                 {

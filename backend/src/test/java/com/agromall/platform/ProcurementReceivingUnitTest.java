@@ -38,7 +38,9 @@ class ProcurementReceivingUnitTest {
         when(inventory.receive(11L,4)).thenReturn(1);
         var inventoryService = mock(PlatformInventoryService.class);
 
-        var service = new ProcurementService(mapper, products, funds, inventory, inventoryService);
+        var service = new ProcurementService(mapper, products, funds, inventory, inventoryService,
+                mock(com.agromall.platform.infrastructure.PlatformProcurementEventMapper.class),
+                mock(com.agromall.platform.infrastructure.PlatformStockLedgerMapper.class));
         var result = service.receive(9L, 7L);
 
         assertThat(result.status()).isEqualTo(ProcurementStatus.RECEIVED.name());

@@ -5,6 +5,8 @@ import { useCartStore } from '../stores/cart'
 import { useOrderStore } from '../stores/orders'
 import { formatAddress, selectCheckoutAddress } from '../api/userCenter'
 import { useUserCenterStore } from '../stores/userCenter'
+import type { CartItem } from '../api/cart'
+import ShopHeader from '../components/ShopHeader.vue'
 
 const router = useRouter()
 const cartStore = useCartStore()
@@ -23,6 +25,15 @@ const receiver = reactive({
 })
 
 const itemCount = computed(() => cartStore.items.reduce((count, item) => count + item.quantity, 0))
+const groups = computed(() => {
+  const byFarmer = new Map<number, CartItem[]>()
+  for (const item of cartStore.items) {
+    const group = byFarmer.get(item.farmerId) ?? []
+    group.push(item)
+    byFarmer.set(item.farmerId, group)
+  }
+  return [...byFarmer.entries()]
+})
 
 onMounted(loadCart)
 
@@ -119,12 +130,13 @@ async function checkout() {
 </script>
 
 <template>
-  <main class="cart-shell">
+  <div class="storefront-page">
+    <ShopHeader />
+    <main class="cart-shell store-cart">
     <header class="cart-header">
       <RouterLink class="back-link" :to="{ name: 'home' }">← 继续挑选</RouterLink>
-      <p class="eyebrow">我的收获篮</p>
-      <h1>把田间好味带回家</h1>
-      <p>确认商品与收货信息后，我们会把新鲜心意交给产地。</p>
+      <h1>购物车</h1>
+      <p>核对商品和收货地址后提交订单。</p>
     </header>
 
     <p v-if="loadError" class="form-error" role="alert">{{ loadError }}</p>
@@ -137,11 +149,13 @@ async function checkout() {
 
     <section v-else class="cart-layout" aria-label="购物车结算">
       <div class="cart-list">
-        <article v-for="item in cartStore.items" :key="item.id" class="cart-item">
+        <section v-for="[farmerId, items] in groups" :key="farmerId" class="cart-farmer-group">
+          <h2>农户 #{{ farmerId }}</h2>
+          <article v-for="item in items" :key="item.id" class="cart-item">
           <img :src="item.imageUrl" :alt="item.productName" />
           <div class="cart-item-copy">
             <p class="eyebrow">{{ item.originPlace }}</p>
-            <h2>{{ item.productName }}</h2>
+            <h3>{{ item.productName }}</h3>
             <p class="price">¥{{ item.price }}</p>
             <p class="cart-stock">库存 {{ item.stock }} 件</p>
           </div>
@@ -153,7 +167,8 @@ async function checkout() {
             <strong>¥{{ item.subtotal }}</strong>
             <button class="text-button" type="button" :disabled="changingItemId === item.id" @click="removeItem(item.id)">移除</button>
           </div>
-        </article>
+          </article>
+        </section>
 
         <section class="checkout-addresses"><div class="panel-heading"><div><p class="eyebrow">常用地址</p><h2>选择收货地址</h2></div><RouterLink :to="{ name: 'user-address' }">新增或管理地址</RouterLink></div><label v-for="address in userStore.addresses" :key="address.id" class="checkout-address"><input type="radio" name="checkout-address" :value="address.id" :checked="selectedAddressId === address.id" @change="selectAddress(address.id)"><span><strong>{{ address.name }} · {{ address.phone }}</strong><small>{{ formatAddress(address) }}</small></span><em v-if="address.isDefault">默认</em></label><p v-if="!userStore.addresses.length" class="muted-text">暂无常用地址，请填写下方收货信息或新增地址。</p></section>
 
@@ -169,14 +184,24 @@ async function checkout() {
       </div>
 
       <aside class="checkout-panel">
-        <p class="eyebrow">Harvest basket</p>
-        <h2>本次收获</h2>
-        <p class="checkout-count">{{ itemCount }} 件农产 · {{ cartStore.items.length }} 个品类</p>
+        <h2>订单汇总</h2>
+        <p class="checkout-count">{{ itemCount }} 件商品 · {{ groups.length }} 位农户</p>
         <div class="checkout-total"><span>合计</span><strong>¥{{ cartStore.totalAmount }}</strong></div>
         <p class="checkout-note">订单将按农户分别安排发货。</p>
         <p v-if="actionError" class="form-error" role="alert">{{ actionError }}</p>
         <button form="receiver-form" type="submit" :disabled="isCheckingOut">{{ isCheckingOut ? '正在提交订单…' : '确认并提交订单' }}</button>
       </aside>
     </section>
-  </main>
+    </main>
+  </div>
 </template>
+
+<style scoped>
+.store-cart { width: min(var(--shop-width), calc(100% - 48px)); padding: 32px 0 64px; }
+.cart-farmer-group { display: grid; gap: 10px; }
+.cart-farmer-group > h2 { font-size: .91rem; color: var(--shop-green); }
+.cart-item, .checkout-panel { border: 1px solid var(--shop-border); border-radius: 12px; background: var(--shop-card); box-shadow: none; }
+.cart-item h3 { margin: 0; font-size: 1rem; }
+.checkout-panel::before { display: none; }
+@media(max-width: 760px) { .store-cart { width: calc(100% - 32px); } }
+</style>

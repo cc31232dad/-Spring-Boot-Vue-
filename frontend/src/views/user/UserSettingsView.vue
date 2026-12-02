@@ -27,6 +27,7 @@ onMounted(async () => {
       phoneForm.phone = store.profile.phone
     }
   } catch (error) { loadError.value = errorMessage(error) }
+  finally { profileLoading.value = false }
 })
 
 async function saveProfile() {
@@ -73,7 +74,7 @@ async function savePhone() {
     <div class="avatar-placeholder large">{{ (store.profile?.username || '农').slice(0, 1).toUpperCase() }}</div>
     <div class="form-grid"><label>昵称<input v-model.trim="profileForm.nickname"></label><label>真实姓名<input v-model.trim="profileForm.realName"></label><label>当前手机号<input :value="store.profile?.phone" disabled></label><label>邮箱<input v-model.trim="profileForm.email" type="email"></label></div>
     <p v-if="profileState.error" class="form-error" role="alert">{{ profileState.error }}</p><p v-if="profileState.success" class="form-success" role="status">{{ profileState.success }}</p>
-    <button type="submit" :disabled="profileLoading || profileState.busy">{{ profileState.busy ? '正在保存...' : '保存基本资料' }}</button>
+    <button type="submit" :disabled="profileLoading || !store.profile || profileState.busy">{{ profileState.busy ? '正在保存...' : '保存基本资料' }}</button>
   </form>
 
   <form class="user-panel settings-card settings-form" @submit.prevent="savePhone">

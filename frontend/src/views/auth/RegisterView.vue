@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { reactive, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { applyFarmer, errorMessage, register } from '../../api/auth'
 import { validateFarmerForm } from './farmerForm'
-const router=useRouter(); const mode=ref<'buyer'|'farmer'>('buyer'); const error=ref(''); const submitting=ref(false)
+const router=useRouter(); const route=useRoute(); const mode=ref<'buyer'|'farmer'>(route.query.role === 'farmer' ? 'farmer' : 'buyer'); const error=ref(''); const submitting=ref(false)
 const buyer=reactive({username:'',phone:'',password:'',confirmPassword:'',agreement:false})
 const farmer=reactive({phone:'',password:'',confirmPassword:'',realName:'',idCard:'',province:'',city:'',district:'',detailAddress:'',category:'',licenseNo:'',agreement:false})
 const categories=['新鲜水果','时令蔬菜','粮油米面','茶叶蜂蜜','肉禽蛋品','地方特产']; const areas={陕西省:{西安市:['雁塔区','长安区','未央区'],咸阳市:['秦都区','渭城区']},四川省:{成都市:['武侯区','锦江区'],绵阳市:['涪城区']}}

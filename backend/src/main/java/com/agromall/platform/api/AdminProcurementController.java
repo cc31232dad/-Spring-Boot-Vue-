@@ -17,6 +17,11 @@ public class AdminProcurementController {
     @GetMapping
     public ApiResponse<List<ProcurementView>> list() { return ApiResponse.ok(service.listAll()); }
 
+    @GetMapping("/{id}/trace")
+    public ApiResponse<ProcurementTraceView> trace(@PathVariable long id) {
+        return ApiResponse.ok(service.trace(id));
+    }
+
     @PostMapping
     public ApiResponse<ProcurementView> create(@AuthenticationPrincipal JwtService.JwtPrincipal principal,
                                               @Valid @RequestBody CreateProcurementRequest request) {

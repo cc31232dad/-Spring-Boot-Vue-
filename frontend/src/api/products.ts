@@ -92,6 +92,11 @@ export async function rejectProduct(id: number, reason: string) {
   return data.data as ProductDetail
 }
 
+export async function changeAdminProductSale(id: number, onSale: boolean) {
+  const { data } = await http.patch(`/admin/products/${id}/${onSale ? 'on-sale' : 'off-sale'}`)
+  return data.data as ProductDetail
+}
+
 export async function listFarmerProducts() {
   const { data } = await http.get('/farmer/products')
   return data.data as ProductDetail[]

@@ -40,6 +40,7 @@ const router = createRouter({
   routes: [
     { path: '/', name: 'home', component: HomeView },
     { path: '/products/:id', name: 'product-detail', component: ProductDetailView },
+    { path: '/demo-products/:id', name: 'demo-product-detail', component: ProductDetailView },
     { path: '/cart', name: 'cart', component: CartView, meta: { requiresAuth: true } },
     { path: '/orders', name: 'orders', component: OrderListView, meta: { requiresAuth: true } },
     { path: '/orders/:id', name: 'order-detail', component: OrderDetailView, meta: { requiresAuth: true } },

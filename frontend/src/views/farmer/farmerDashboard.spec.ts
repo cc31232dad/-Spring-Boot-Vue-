@@ -1,13 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as productsApi from '../../api/products'
 import * as ordersApi from '../../api/orders'
+import * as platformApi from '../../api/platform'
 import { loadFarmerDashboard } from './farmerDashboard'
 
 vi.mock('../../api/products')
 vi.mock('../../api/orders')
+vi.mock('../../api/platform')
 
 describe('farmer dashboard', () => {
-  beforeEach(() => vi.clearAllMocks())
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.mocked(platformApi.listFarmerProcurements).mockResolvedValue([])
+  })
 
   it('summarizes only the signed-in farmer data returned by the APIs', async () => {
     vi.mocked(productsApi.listFarmerProducts).mockResolvedValue([
@@ -24,6 +29,7 @@ describe('farmer dashboard', () => {
 
     expect(result.products).toEqual({ total: 3, pending: 1, onSale: 1, rejected: 1 })
     expect(result.orders).toEqual({ total: 2, pendingShipment: 1 })
+    expect(result.pendingProcurements).toBe(0)
     expect(result.recentOrders.map((order) => order.id)).toEqual([9, 7])
     expect(result.errors).toEqual([])
   })

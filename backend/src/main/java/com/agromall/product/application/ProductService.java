@@ -15,6 +15,7 @@ import com.agromall.product.infrastructure.ProductCategoryMapper;
 import com.agromall.product.infrastructure.ProductMapper;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import java.util.List;
@@ -90,8 +91,9 @@ public class ProductService {
                 .stream().map(this::toReviewView).toList();
     }
 
+    @Transactional
     public ProductDetailView updateProduct(Long actorId, boolean admin, Long productId, ProductUpdateRequest request) {
-        Product product = getProduct(productId);
+        Product product = getProductForUpdate(productId);
         assertCanManage(actorId, admin, product);
         assertCategoryExists(request.categoryId());
         product.update(request.categoryId(), request.name(), request.description(), request.price(), request.stock(),
@@ -100,8 +102,9 @@ public class ProductService {
         return toDetailView(product);
     }
 
+    @Transactional
     public ProductDetailView changeStatus(Long actorId, boolean admin, Long productId, ProductStatus status) {
-        Product product = getProduct(productId);
+        Product product = getProductForUpdate(productId);
         assertCanManage(actorId, admin, product);
         if (!admin && !isAllowedFarmerTransition(product, status)) {
             throw new BusinessException(ErrorCode.PRODUCT_REVIEW_INVALID);
@@ -129,24 +132,40 @@ public class ProductService {
         return productMapper.selectList(wrapper).stream().map(this::toReviewView).toList();
     }
 
+    @Transactional
     public ProductReviewView approveProduct(Long reviewerId, Long productId) {
-        Product product = getProduct(productId);
+        Product product = getProductForUpdate(productId);
         assertPendingReview(product);
         product.approve(reviewerId, LocalDateTime.now());
         productMapper.updateById(product);
         return toReviewView(product);
     }
 
+    @Transactional
     public ProductReviewView rejectProduct(Long reviewerId, Long productId, String reason) {
-        Product product = getProduct(productId);
+        Product product = getProductForUpdate(productId);
         assertPendingReview(product);
         product.reject(reviewerId, LocalDateTime.now(), reason);
         productMapper.updateById(product);
         return toReviewView(product);
     }
 
-    private Product getProduct(Long productId) {
-        Product product = productMapper.selectById(productId);
+    @Transactional
+    public ProductReviewView changeAdminSaleStatus(Long reviewerId, Long productId, boolean onSale) {
+        Product product = getProductForUpdate(productId);
+        String required = (onSale ? ProductStatus.OFF_SALE : ProductStatus.ON_SALE).name();
+        if (!"FARMER".equals(product.getOwnerType()) || !"NORMAL".equals(product.getSaleMode())
+                || !required.equals(product.getStatus())) {
+            throw new BusinessException(ErrorCode.PRODUCT_REVIEW_INVALID);
+        }
+        if (onSale) product.approve(reviewerId, LocalDateTime.now());
+        else product.offSale();
+        productMapper.updateById(product);
+        return toReviewView(product);
+    }
+
+    private Product getProductForUpdate(Long productId) {
+        Product product = productMapper.selectByIdForUpdate(productId);
         if (product == null) {
             throw new BusinessException(ErrorCode.PRODUCT_NOT_FOUND);
         }

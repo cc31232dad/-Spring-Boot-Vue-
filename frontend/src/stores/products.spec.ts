@@ -79,5 +79,10 @@ describe('product store', () => {
 
     expect(store.isUsingMockData).toBe(false)
     expect(store.products).toHaveLength(1)
+
+    vi.mocked(api.listProducts).mockResolvedValue([])
+    await store.selectCategory(2)
+    expect(store.isUsingMockData).toBe(false)
+    expect(store.products).toHaveLength(0)
   })
 })

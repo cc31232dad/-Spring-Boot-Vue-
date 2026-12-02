@@ -16,6 +16,11 @@ public class FarmerProcurementController {
     public ApiResponse<List<ProcurementView>> list(@AuthenticationPrincipal JwtService.JwtPrincipal principal) {
         return ApiResponse.ok(service.listForFarmer(principal.userId()));
     }
+    @GetMapping("/{id}/history")
+    public ApiResponse<List<ProcurementEventView>> history(
+            @AuthenticationPrincipal JwtService.JwtPrincipal principal, @PathVariable long id) {
+        return ApiResponse.ok(service.farmerHistory(principal.userId(), id));
+    }
     @PatchMapping("/{id}/accept")
     public ApiResponse<ProcurementView> accept(@AuthenticationPrincipal JwtService.JwtPrincipal principal, @PathVariable long id) {
         return ApiResponse.ok(service.accept(principal.userId(), id));

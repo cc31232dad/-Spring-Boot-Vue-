@@ -22,6 +22,7 @@ import java.math.BigDecimal;
 
 import static org.hamcrest.Matchers.hasItem;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -137,6 +138,24 @@ class AdminProductReviewApiTest {
         mvc.perform(get("/api/admin/products/review"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value(1003));
+    }
+
+    @Test
+    void adminCanUnlistAndRelistReviewedProductWithoutSkippingPendingReview() throws Exception {
+        Product product = pendingProduct("上下架测试苹果");
+        long id = product.getId();
+        mvc.perform(patch("/api/admin/products/{id}/on-sale", id).header("Authorization", bearer(adminToken)))
+                .andExpect(status().isConflict());
+        mvc.perform(post("/api/admin/products/{id}/approve", id).header("Authorization", bearer(adminToken)))
+                .andExpect(status().isOk());
+        mvc.perform(patch("/api/admin/products/{id}/off-sale", id).header("Authorization", bearer(farmerToken)))
+                .andExpect(status().isForbidden());
+        mvc.perform(patch("/api/admin/products/{id}/off-sale", id).header("Authorization", bearer(adminToken)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.status").value("OFF_SALE"));
+        mvc.perform(get("/api/products/{id}", id)).andExpect(status().isNotFound());
+        mvc.perform(patch("/api/admin/products/{id}/on-sale", id).header("Authorization", bearer(adminToken)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.status").value("ON_SALE"));
+        mvc.perform(get("/api/products/{id}", id)).andExpect(status().isOk());
     }
 
     private Product pendingProduct(String name) {

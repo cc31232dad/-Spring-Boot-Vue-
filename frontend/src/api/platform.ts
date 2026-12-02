@@ -9,6 +9,31 @@ export interface CreateProcurementPayload { farmerId: number; sourceProductId: n
 export interface PlatformInventory { platformProductId: number; productName?: string; imageUrl?: string; availableStock: number; activityReservedStock: number; orderLockedStock: number }
 export interface PlatformStockLedger { id: number; platformProductId: number; type: string; quantity: number; availableAfter?: number; activityReservedAfter?: number; orderLockedAfter?: number; referenceType?: string; referenceId?: number; createdAt?: string }
 export type PlatformOrder = Order & { sellerType: 'PLATFORM' }
+export interface ProcurementEvent {
+  id: number
+  action: 'CREATED' | 'ACCEPTED' | 'REJECTED' | 'SHIPPED' | 'RECEIVED' | 'CANCELLED' | 'RECEIPT_REJECTED' | 'RETURN_CONFIRMED'
+  fromStatus: ProcurementStatus | null
+  toStatus: ProcurementStatus
+  operatorId: number
+  operatorName: string | null
+  note: string | null
+  createdAt: string
+}
+export interface ProcurementTrace {
+  events: ProcurementEvent[]
+  funds: FundLedger[]
+  inventory: PlatformStockLedger[]
+}
+
+export async function getProcurementTrace(id: number): Promise<ProcurementTrace> {
+  const { data } = await http.get(`/admin/procurements/${id}/trace`)
+  return data.data as ProcurementTrace
+}
+
+export async function getFarmerProcurementHistory(id: number): Promise<ProcurementEvent[]> {
+  const { data } = await http.get(`/farmer/procurements/${id}/history`)
+  return data.data as ProcurementEvent[]
+}
 
 export async function getPlatformFunds(): Promise<FundAccount> { const { data } = await http.get('/admin/platform/funds'); return data.data as FundAccount }
 export async function listFundLedger(): Promise<FundLedger[]> { const { data } = await http.get('/admin/platform/funds/ledger'); return data.data as FundLedger[] }

@@ -11,46 +11,50 @@ export const useProductStore = defineStore('products', () => {
   const categoryId = ref<number | undefined>()
   const isUsingMockData = ref(false)
 
-  function applyCatalog(categories: api.Category[], products: api.ProductSummary[]) {
-    isUsingMockData.value = products.length === 0
-    if (isUsingMockData.value) {
-      return { categories: mockCategories, products: mockProducts }
-    }
-    return { categories, products }
+  let requestVersion = 0
+
+  function matchingDemoProducts() {
+    const query = keyword.value.toLowerCase()
+    return mockProducts.filter((product) =>
+      (categoryId.value === undefined || product.categoryId === categoryId.value) &&
+      (!query || `${product.name} ${product.originPlace} ${product.categoryName}`.toLowerCase().includes(query)))
   }
 
   async function loadCatalog() {
-    const categoriesResult = await api.listCategories()
-    const productsResult = await api.listProducts({ keyword: keyword.value || undefined, categoryId: categoryId.value })
-    const catalog = applyCatalog(categoriesResult, productsResult)
-    categories.value = catalog.categories
-    products.value = catalog.products
+    const version = ++requestVersion
+    const [categoriesResult, unfiltered] = await Promise.all([api.listCategories(), api.listProducts()])
+    if (version !== requestVersion) return
+    isUsingMockData.value = unfiltered.length === 0
+    categories.value = isUsingMockData.value ? mockCategories : categoriesResult
+    if (isUsingMockData.value) products.value = matchingDemoProducts()
+    else if (keyword.value || categoryId.value !== undefined) await refreshProducts()
+    else products.value = unfiltered
+  }
+
+  async function refreshProducts() {
+    const version = ++requestVersion
+    if (isUsingMockData.value) {
+      products.value = matchingDemoProducts()
+      return
+    }
+    const result = await api.listProducts({ keyword: keyword.value || undefined, categoryId: categoryId.value })
+    if (version === requestVersion) products.value = result
   }
 
   async function selectCategory(id?: number) {
     categoryId.value = id
-    const productsResult = await api.listProducts({ keyword: keyword.value || undefined, categoryId: id })
-    products.value = productsResult.length ? productsResult : mockProducts.filter((product) => id === undefined || product.categoryId === id)
-    isUsingMockData.value = productsResult.length === 0
+    await refreshProducts()
   }
 
   async function search(value: string) {
-    keyword.value = value
-    const productsResult = await api.listProducts({ keyword: value || undefined, categoryId: categoryId.value })
-    const query = value.trim().toLowerCase()
-    products.value = productsResult.length ? productsResult : mockProducts.filter((product) => {
-      return (!query || `${product.name} ${product.originPlace} ${product.categoryName}`.toLowerCase().includes(query)) &&
-        (categoryId.value === undefined || product.categoryId === categoryId.value)
-    })
-    isUsingMockData.value = productsResult.length === 0
+    keyword.value = value.trim()
+    await refreshProducts()
   }
 
   async function clearFilters() {
     keyword.value = ''
     categoryId.value = undefined
-    const productsResult = await api.listProducts({ keyword: undefined, categoryId: undefined })
-    products.value = productsResult.length ? productsResult : mockProducts
-    isUsingMockData.value = productsResult.length === 0
+    await refreshProducts()
   }
 
   async function loadProduct(id: number) {

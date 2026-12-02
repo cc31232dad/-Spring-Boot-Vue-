@@ -33,15 +33,15 @@ public class FarmerOnboardingService {
     public FarmerProfileView apply(FarmerApplicationRequest request) {
         User user = userMapper.selectOne(Wrappers.<User>lambdaQuery().eq(User::getPhone, request.phone()));
         FarmerProfile existing = user == null ? null : profileMapper.selectOne(Wrappers.<FarmerProfile>lambdaQuery().eq(FarmerProfile::getUserId, user.getId()));
-        if (existing != null && existing.getStatus() != FarmerApplicationStatus.REJECTED)
+        if (user != null && (existing == null || existing.getStatus() != FarmerApplicationStatus.REJECTED))
             throw new BusinessException(ErrorCode.USER_ALREADY_EXISTS);
+        if (user != null && !encoder.matches(request.password(), user.getPasswordHash()))
+            throw new BusinessException(ErrorCode.INVALID_CREDENTIALS);
         if (user == null) {
             user = User.create(request.phone(), encoder.encode(request.password()), request.phone());
             userMapper.insert(user);
             Role role = roleMapper.selectOne(Wrappers.<Role>lambdaQuery().eq(Role::getCode, "FARMER"));
             userRoleMapper.insert(user.getId(), role.getId());
-        } else {
-            user.setPasswordHash(encoder.encode(request.password())); userMapper.updateById(user);
         }
         FarmerProfile profile = existing == null ? new FarmerProfile() : existing; profile.setUserId(user.getId()); profile.setRealName(request.realName());
         profile.setIdCard(request.idCard()); profile.setProvince(request.province()); profile.setCity(request.city());

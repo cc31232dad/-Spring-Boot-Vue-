@@ -11,6 +11,16 @@ import java.util.Set;
 @Mapper
 public interface RoleMapper extends BaseMapper<Role> {
 
+    @Select("SELECT id FROM roles WHERE code = #{code} FOR UPDATE")
+    Long lockRoleId(@Param("code") String code);
+
+    @Select("""
+            SELECT COUNT(*) FROM user_roles ur
+            INNER JOIN users u ON u.id = ur.user_id
+            WHERE ur.role_id = #{roleId}
+            """)
+    long countAssignedUsers(@Param("roleId") Long roleId);
+
     @Select("""
             SELECT r.code
             FROM roles r

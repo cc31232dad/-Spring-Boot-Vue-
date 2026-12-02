@@ -31,7 +31,8 @@ public class AdminSeckillController {
     @PostMapping
     public ApiResponse<SeckillActivityView> create(@AuthenticationPrincipal JwtService.JwtPrincipal principal,
                                                    @Valid @RequestBody CreateSeckillActivityRequest request) {
-        return ApiResponse.ok(service.toView(service.createActivity(principal.userId(), principal.roles().contains("ADMIN"), request.productId(),
+        boolean administrator = principal.roles().contains("ADMIN") || principal.roles().contains("SUPER_ADMIN");
+        return ApiResponse.ok(service.toView(service.createActivity(principal.userId(), administrator, request.productId(),
                 request.seckillPrice(), request.totalStock(), request.limitPerUser(), request.startAt(), request.endAt())));
     }
 

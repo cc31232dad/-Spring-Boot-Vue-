@@ -24,6 +24,10 @@ public class PlatformFundService {
     public FundAccountView account() { return FundAccountView.from(accounts.selectById(ACCOUNT_ID)); }
     public List<FundLedgerView> ledger() { return ledgers.selectAllNewest().stream().map(FundLedgerView::from).toList(); }
 
+    public List<FundLedgerView> ledgerForProcurement(long procurementId) {
+        return ledgers.selectForProcurement(procurementId).stream().map(FundLedgerView::from).toList();
+    }
+
     @Transactional
     public FundAccountView topUp(long operatorId, FundTopUpRequest request) {
         validateAmount(request.amount());
